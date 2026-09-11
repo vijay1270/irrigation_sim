@@ -1,0 +1,28 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Large raw datasets (>2 GB; see DATASET_LINKS.md for download instructions)
+data/raw/
+*.zip
+*.7z
+*.tar.gz
+
+# Scratch, temporary and backup folders
+*_backup/
+*synthetic_backup/
+test_drought_crops/
+
+# Operating System & Editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

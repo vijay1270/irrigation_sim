@@ -1,0 +1,52 @@
+{
+  "dataset_name": "Maize (Zea mays) Water-Stress and Health Dataset",
+  "crop": "Maize (Zea mays)",
+  "classes": {
+    "water_stressed": {
+      "count": 1200,
+      "description": "Real maize drought stress images",
+      "source": "NC State University Maize Drought Stress Dataset",
+      "doi": "10.5281/zenodo.10991581",
+      "citation": "Gao, Z. et al., (2024). Maize Drought Stress Dataset [Data set]. Zenodo. https://doi.org/10.5281/zenodo.10991581",
+      "treatment": "Plant 2 under continuous water withholding (drought treatment) in growth chamber timelapse",
+      "verification": "Photographic leaf curling, drooping, wilt symptoms under controlled drought experiment"
+    },
+    "healthy": {
+      "count": 1200,
+      "subsets": [
+        {
+          "count": 600,
+          "source": "Zenodo 10.5281/zenodo.10991581 (Plant 1, Well-Watered Control)",
+          "treatment": "Normal irrigation regime in same growth chamber"
+        },
+        {
+          "count": 600,
+          "source": "PlantVillage Maize Healthy (Corn___healthy)",
+          "citation": "Hughes, D., & Salathe, M. (2015). An open access repository of images on plant health to enable the development of mobile disease diagnostics. arXiv:1511.08060"
+        }
+      ]
+    },
+    "other_stress": {
+      "count": 1200,
+      "description": "Real maize biotic foliar stress / disease images",
+      "subsets": [
+        {
+          "count": 600,
+          "source": "PlantVillage Corn___Common_rust (Puccinia sorghi)"
+        },
+        {
+          "count": 600,
+          "source": "PlantVillage Corn___Northern_Leaf_Blight (Exserohilum turcicum)"
+        }
+      ]
+    }
+  },
+  "total_images": 3600,
+  "leakage_prevention": {
+    "group_stratification": "Split by deterministic SHA-1 hash groups",
+    "cross_split_leakage": 0,
+    "duplicate_hashes": 0
+  },
+  "synthetic_data": false,
+  "verified_real": true
+}
