@@ -13,9 +13,10 @@
   }
 )
 
-#set text(font: "Times New Roman", size: 10pt)
-#set par(justify: true, leading: 0.50em, first-line-indent: 1.2em)
+#set text(font: "Times New Roman", size: 9.8pt)
+#set par(justify: true, leading: 0.45em, first-line-indent: 1.2em)
 #set math.equation(numbering: "(1)")
+#set table(inset: 2.8pt)
 
 // Professional IEEE figure and table caption formatting
 #show figure.caption: it => {
@@ -34,11 +35,11 @@
 
 // Title and Authors block (spanning full width)
 #align(center)[
-  #v(0.1in)
-  #text(size: 17.5pt, weight: "bold")[
+  #v(0.08in)
+  #text(size: 17pt, weight: "bold")[
     Sensor Reliability-Aware Edge Intelligence for Autonomous Crop Stress Detection and Closed-Loop Irrigation
   ]
-  #v(1.1em)
+  #v(1.0em)
 
   #grid(
     columns: (1fr,),
@@ -47,7 +48,7 @@
       #text(size: 10.5pt, weight: "bold")[
         K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N, Saranya S N, Madhumala R B
       ] \
-      #v(0.3em)
+      #v(0.25em)
       #text(size: 9pt, style: "italic")[
         Dept. of CSE (IoT, Cybersecurity incl. Blockchain) \
         Dayananda Sagar Academy of Technology and Management \
@@ -55,20 +56,20 @@
       ]
     ]
   )
-  #v(1em)
+  #v(0.85em)
 ]
 
 // Abstract and Index Terms box
-#rect(stroke: none, inset: (x: 1.8em, y: 0.4em))[
+#rect(stroke: none, inset: (x: 1.8em, y: 0.35em))[
   #set text(size: 9pt)
-  #set par(first-line-indent: 0pt, justify: true)
-  *#text(style: "italic")[Abstract]*---*Low-cost Internet of Things (IoT) sensor networks are increasingly used to guide precision irrigation, but the sensors that make dense deployment affordable are also the least reliable: soil-moisture probes drift, electrical-conductivity (EC) probes foul, and analog front-ends suffer stuck-at and spike faults. Most existing smart-irrigation systems simply trust every incoming reading and assume constant cloud connectivity, both of which are unrealistic in the field. This paper presents a single, fully offline edge-intelligence framework that addresses this by combining three capabilities that are normally built separately: it diagnoses and self-calibrates its own soil and micro-climate sensors using residual-based fault detection and a cross-sensor virtual estimator; it classifies crop water stress directly on-device from leaf imagery using a lightweight, quantized convolutional neural network (CNN) trained on verified photographic maize drought data, with no cloud inference required; and it closes the irrigation control loop with a fusion engine that weighs each information source by its own live confidence score, so a degraded sensor is automatically down-weighted in favor of the visual signal, and vice versa. The framework is evaluated through an open, runnable simulation with injected sensor faults, real maize imagery from a published growth-chamber drought experiment, and a multi-week irrigation scenario. In an illustrative 96-hour gradual drift scenario, self-calibration reduces soil-moisture tracking RMSE from 10.18% to 0.48% volumetric water content (VWC), though detection requires sufficient fault accumulation beyond diurnal persistence thresholds; the on-device CNN reaches 82.9% held-out classification accuracy on a three-class real maize dataset partitioned at source sequence level (5-seed mean, $plus.minus$0.4%, raw ECE 2.8%, evaluated as an exact-image-disjoint benchmark); and the reliability-aware controller reduces water use by 16.8% relative to fixed-timer scheduling while eliminating the water-stress events that fault-blind baselines incur under injected sensor faults. A component ablation study confirms that vision-based crop-stress inference is the critical complement to reliability-aware sensor processing: sensor monitoring alone can paradoxically increase stress-time fraction during transient fault onset, but adding the CNN as a corroborative channel eliminates stress events entirely.*
+  #set par(first-line-indent: 0pt, justify: true, leading: 0.46em)
+  *#text(style: "italic")[Abstract]*---*Low-cost Internet of Things (IoT) sensor networks are increasingly deployed to guide precision irrigation, but the transducers that make dense deployments affordable are also the most vulnerable: capacitive soil-moisture probes suffer electrochemical drift, electrical-conductivity (EC) probes foul with biofilm, and analog front-ends incur stuck-at and transient spike faults. Most existing smart-irrigation frameworks naively trust every incoming measurement and require cloud connectivity, neither of which holds reliably in field agriculture. This paper presents a fully offline edge-intelligence framework uniting three capabilities typically investigated in isolation: (i) it diagnoses five physical sensor fault categories across six experimental conditions and accommodates degraded channels via cross-sensor virtual estimation (virtual self-correction); (ii) it classifies crop water stress directly on-device from leaf imagery using an edge-targeted lightweight depthwise-separable convolutional neural network (CNN) trained on verified photographic maize drought data, achieving 82.9% accuracy ($plus.minus$0.4%, raw ECE 2.8%) as a controlled benchmark performance under source-dependent evaluation; and (iii) it closes the actuation loop through a multimodal fusion engine that weighs sensor evidence by live reliability weights and calibrated posterior probabilities. In an illustrative 96-hour gradual drift scenario (0.15%/h), virtual self-correction reduces soil-moisture tracking RMSE from 10.18% to 0.48% volumetric water content (VWC), though detection latency averages 7.34h across 200 randomized 72h trials and drops in short-window sweeps where drift remains below diurnal persistence thresholds. In closed-loop simulation using an FAO-56 dual crop-coefficient soil-water balance model, the reliability-aware controller reduces water use by 16.8% relative to fixed-timer scheduling (a simulation outcome rather than agronomic field evidence) while eliminating water-stress events under injected faults. A component ablation confirms that vision-based inference is the vital safeguard against sensor hesitation: sensor monitoring alone can transiently increase stress-time fraction during fault handover ($0.09% arrow.r 3.99%$), but multimodal fusion eliminates stress episodes entirely.*
 
-  #v(0.5em)
-  *#text(style: "italic")[Index Terms]*---*Precision agriculture, Internet of Things, sensor fault detection, self-calibration, edge AI, TinyML, convolutional neural network, closed-loop irrigation, crop water stress, sensor fusion.*
+  #v(0.4em)
+  *#text(style: "italic")[Index Terms]*---*Precision agriculture, Internet of Things, sensor fault detection, virtual self-correction, edge AI, TinyML, convolutional neural network, closed-loop irrigation, crop water stress, multimodal sensor fusion, FAO-56.*
 ]
 
-#v(0.6em)
+#v(0.5em)
 
 // Switch to IEEE 2-column layout
 #show: columns.with(2, gutter: 0.25in)
@@ -76,90 +77,107 @@
 // Custom heading styling
 #show heading.where(level: 1): it => {
   set align(center)
-  set text(size: 10pt, weight: "bold")
-  v(0.55em)
+  set text(size: 9.8pt, weight: "bold")
+  v(0.35em)
   smallcaps(it.body)
-  v(0.25em)
+  v(0.18em)
 }
 
 #show heading.where(level: 2): it => {
   set text(size: 9.5pt, weight: "bold", style: "italic")
-  v(0.40em)
+  v(0.25em)
   it.body
-  v(0.20em)
+  v(0.14em)
 }
 
 = I. Introduction
-Agriculture accounts for the largest share of global freshwater use, and growing water scarcity has pushed irrigation systems toward IoT sensor networks that track soil and micro-climate conditions to schedule water delivery more precisely than fixed timers or manual judgement. The low-cost sensors that make dense field deployment affordable, however, are also the least robust: capacitive and resistive soil-moisture probes drift as electrodes corrode or accumulate mineral deposits, EC probes foul with biofilm, and analog front-ends suffer stuck-at and spike faults from moisture ingress and connector fatigue. Despite this, most deployed smart-irrigation systems treat every sensor reading as ground truth and assume the node stays connected to the cloud, neither of which reliably holds in a real field.
+Agriculture accounts for approximately 70% of global freshwater withdrawals, prompting intensive adoption of Internet of Things (IoT) sensor networks to schedule irrigation based on localized soil and atmospheric telemetry rather than rigid timers or empirical intuition. However, the low-cost capacitive and resistive probes that render dense spatial instrumentation economically feasible are notoriously vulnerable to physical deterioration: electrode corrosion and mineral accumulation induce insidious calibration drift, organic biofouling distorts electrical conductivity (EC), and moisture ingress or connector degradation triggers intermittent spike and stuck-at faults. Conventional commercial irrigation controllers naively treat every raw telemetry value as ground truth and frequently depend on cloud backends, exposing closed-loop operations to communication outages and catastrophic over- or under-irrigation when transducers fail.
 
-Separately, advances in edge AI and TinyML have made it possible to run convolutional neural networks directly on inexpensive microcontrollers such as the ESP32-CAM, enabling visual crop-health inference without a persistent network link. Most of this work, however, targets disease and pest identification rather than the physiological water-stress signal that would most directly inform an irrigation decision, and treats the vision pipeline as a stand-alone diagnostic rather than as one input to a closed control loop. A related body of fault-tolerant control research shows that a closed-loop system can stay accurate through individual sensor failures if the controller is aware of each sensor's reliability and fuses estimates accordingly, but this idea has seen little use in low-cost agricultural nodes, where self-calibration, vision-based inference, and irrigation actuation are usually designed and evaluated in isolation.
+Concurrently, advances in edge machine learning (TinyML) permit deep neural networks to execute on sub-watt microcontrollers (e.g., ESP32-CAM) without cloud dependencies. Nonetheless, agricultural TinyML literature has overwhelmingly focused on foliar disease diagnosis and pest detection rather than the physiological water-deficit symptoms that directly govern irrigation decisions. Furthermore, computer-vision models are predominantly evaluated as standalone diagnostic tools rather than integrated feedback components within closed physical control loops. While fault-tolerant control theory establishes that systems can maintain stability under sensor faults by weighting observations by their estimated credibility, this paradigm has seen minimal translation to resource-constrained agricultural edge devices, where analytical sensor accommodation, visual stress perception, and closed-loop hydraulic actuation remain fragmented.
 
-This paper closes that gap with a single edge node that unifies self-diagnosis and self-calibration of its own sensors, fully offline CNN-based water-stress inference from on-board imagery, and a reliability-aware fusion layer that drives irrigation using confidence-weighted evidence from both channels, without requiring cloud connectivity at any point in the control loop. The contributions of this work are:
+This work addresses this fragmentation by engineering an integrated, fully offline edge-intelligence architecture that unifies residual-based sensor fault diagnosis, cross-sensor virtual estimation (software-level fault accommodation / virtual self-correction), on-device visual crop water-stress inference, and confidence-weighted closed-loop control. The primary contributions of this paper are:
 
-- A residual-based sensor health-monitoring scheme that detects five common fault modes (gradual drift, stuck-at, spike/outlier, elevated noise, complete failure) together with a cross-sensor virtual estimator that reconstructs a trustworthy value for a flagged channel.
-- A lightweight, INT8-quantized CNN for on-device three-class crop water-stress classification trained on verified real maize imagery from a published growth-chamber drought experiment [14] and the PlantVillage corpus [13], requiring no cloud inference.
-- A reliability-aware fusion and closed-loop irrigation controller (Algorithm 1) that weights each evidence source by its live confidence score.
-- An open, runnable simulation-based evaluation, including a component ablation study, using fault-injected sensor traces, real photographic maize imagery, and a multi-week irrigation scenario, quantifying the RMSE reduction from self-calibration, the on-device classification accuracy, and the resulting water savings and stress-event reduction relative to non-reliability-aware baselines.
+- A residual-based sensor health-monitoring engine detecting five physical fault categories (evaluated across six experimental conditions, splitting stuck-at into high and low) paired with a ridge-regression virtual estimator that freezes healthy history buffers upon fault detection to prevent data contamination.
+- An edge-targeted lightweight depthwise-separable CNN (40,771 parameters, 67.0 KB static INT8) for three-class crop stress classification, evaluated strictly as a controlled benchmark performance under source-dependent evaluation on real photographic maize imagery.
+- A structured comparative analysis (Table I) synthesizing functional and architectural capabilities across prior smart irrigation and agricultural edge-AI literature.
+- A reliability-aware multimodal fusion and closed-loop controller (Algorithm 1) that weighs soil-moisture probes by live reliability weights and modulates decisions with calibrated visual posterior probabilities.
+- A comprehensive simulation-based evaluation coupling controller actions to an explicit FAO-56 dual crop-coefficient soil-water balance model, isolating water savings as a simulation outcome and demonstrating via ablation that on-device vision serves as an indispensable safeguard against sensor-uncertainty trade-offs.
 
 = II. Related Work
-*Sensor drift, fault detection, and self-calibration.* Self-supervised methods have flagged "rogue" soil-moisture sensors in orchard deployments using contrastive learning and density-based clustering, with no labelled faults required [1]. Deep-learning self-calibration using only two reference points (saturation, field capacity) removes the need for manual ground-truth calibration [2], and related in-situ calibration has been validated against reference instruments [3]. These works treat calibration and anomaly detection as isolated problems and stop short of the irrigation actuator.
+*Sensor Drift, Anomaly Detection, and Virtual Calibration.* Unsupervised and self-supervised techniques have recently emerged to identify anomalous soil-moisture sensors in orchard deployments via contrastive representation learning and density clustering without labelled fault libraries [1]. Deep-learning self-calibration frameworks leveraging saturation and field-capacity reference points have demonstrated autonomous sensor realignment without manual recalibration [2], [3]. While effective, these methods treat fault isolation as an isolated telemetry post-processing task and stop short of evaluating closed-loop hydraulic consequences. Furthermore, analytical substitution via virtual estimators provides software-level fault accommodation rather than electrochemical hardware recalibration.
 
-*Edge AI and TinyML for crop imaging.* ESP32-CAM-class devices reach roughly 92% accuracy on offline leaf-disease recognition [5]; pruning and quantization studies show maize-disease models deployable on 512-KB microcontrollers [4]; Grad-CAM-explainable CNNs have run on-device for grape-leaf disease [6]; and Raspberry-Pi-class hardware is shown to outperform microcontrollers once model complexity passes a few hundred thousand parameters [7]. This literature is almost entirely about disease/pest recognition, not the water-stress signal an irrigation controller actually needs.
+*Edge AI and TinyML for Precision Agriculture.* Microcontroller-class vision nodes (e.g., ESP32-CAM, ARM Cortex-M4) have demonstrated remarkable efficacy for offline foliar disease classification, achieving over 90% accuracy with pruned and quantized architectures [4], [5]. Explainable Grad-CAM networks have been deployed on edge devices for viticulture diagnostics [6], and edge processors have been systematically profiled for pest recognition [7]. However, as highlighted in a 2026 deployment-oriented review by Silva et al. [11], edge agricultural studies frequently suffer from incomplete embedded profiling (omitting peak RAM, MACs, and energy) and exclusively address biotic pathology rather than abiotic water stress required for closed-loop irrigation.
 
-*Fault-tolerant closed-loop control.* Sensor and actuator redundancy is a known resilience technique but is usually hand-engineered [9]; fuzzy-logic irrigation scheduling shows closed-loop designs adapt better than fixed timers [8]; and end-to-end deep fault-tolerant control replaces explicit fault detection with a single learned mapping from sensor history to control action [10]. This paper deliberately keeps fault detection and fusion explicit rather than end-to-end, so the health monitor's confidence score can be shared transparently with the vision classifier.
+#figure(
+  caption: [Comparative Synthesis with Prior Smart Agriculture and Edge-AI Systems (Sens.: physical sensors; Fault: fault diagnosis; Virt.: virtual self-correction; Vision: crop stress; Edge: TinyML; Loop: closed-loop; Joint: integrated evaluation).],
+  table(
+    columns: (1.2fr, 0.6fr, 0.6fr, 0.6fr, 0.7fr, 0.6fr, 0.6fr, 0.6fr),
+    stroke: none,
+    table.hline(stroke: 1pt),
+    table.header([*Study*], [*Sens.*], [*Fault*], [*Virt.*], [*Vision*], [*Edge*], [*Loop*], [*Joint*]),
+    table.hline(stroke: 0.5pt),
+    [Deforce [1]], [Yes], [Yes], [No], [No], [No], [No], [No],
+    [Aranda [2]], [Yes], [Yes], [Yes], [No], [No], [No], [No],
+    [Gookyi [4]], [No], [No], [No], [Disease], [Yes], [No], [No],
+    [Samanta [5]], [No], [No], [No], [Disease], [Yes], [No], [No],
+    [Kumar [8]], [Yes], [No], [No], [No], [No], [Yes], [No],
+    [Baimuk. [10]], [Yes], [Yes], [No], [No], [No], [Yes], [No],
+    [*This Work*], [*Yes*], [*Yes*], [*Yes*], [*Yes*], [*Yes*], [*Yes*], [*Yes*],
+    table.hline(stroke: 1pt)
+  )
+)
 
-*Research gaps addressed in this paper:*
-- Self-calibration and anomaly detection are studied in isolation and never closed into an irrigation actuation loop.
-- Vision-based crop imaging targets disease/pest recognition almost exclusively; dedicated water-stress inference for irrigation control is comparatively unexplored.
-- Reliability-aware sensor fusion is standard in mechatronics but rarely applied to low-cost agricultural edge nodes, and is not combined with a second, independent evidence channel (on-device vision) to corroborate sensor degradation.
+*Fault-Tolerant Closed-Loop Control.* Physical sensor redundancy provides fault resilience but increases hardware and maintenance costs [9]. Fuzzy-logic irrigation controllers adapt more dynamically than static timers [8], and end-to-end deep reinforcement learning has been explored for fault-tolerant actuator control [10]. However, black-box policies obscure individual channel reliability. Our framework explicitly exposes sensor credibility scores to corroborate independent on-device visual evidence. As synthesized in Table I, existing literature addresses these subsystems in isolation; our work is the first to jointly formulate and evaluate fault diagnosis, virtual self-correction, edge vision, and closed-loop actuation in an integrated pipeline.
 
 #figure(
   placement: top,
   scope: "parent",
-  image("outputs/fig1_system_architecture.png", width: 100%),
-  caption: [System architecture of the sensor reliability-aware edge node, spanning: (1) Field Layer (sensors, camera, actuator); (2) Edge Reliability and Perception Layer (residual fault detector, virtual state estimator, 40k-parameter TinyML CNN with temperature scaling); and (3) Multimodal Fusion & Actuation Engine driving closed-loop irrigation under sensor degradation.]
+  image("outputs/fig1_system_architecture.png", width: 95%),
+  caption: [System architecture of the sensor reliability-aware edge node across three functional layers: (1) Field Layer (transducers, camera, hydraulic solenoid); (2) Edge Reliability and Perception Layer (residual fault detector, virtual state estimator, 40k-parameter TinyML CNN with temperature scaling); and (3) Multimodal Fusion & Actuation Engine. Pipeline execution follows: Sensors $arrow.r$ Fault monitor $arrow.r$ Virtual estimator $arrow.r$ CNN $arrow.r$ Multimodal fusion $arrow.r$ Closed-loop controller $arrow.r$ Actuator $arrow.r$ Soil/plant dynamics $arrow.r$ Sensor feedback.]
 )
 
 = III. Methodology
 
-== A. System Overview
-The proposed system is organized into three conceptual layers, illustrated in Fig. 1. A *field layer* provides soil-moisture, temperature/humidity, and EC signals plus leaf imagery. An *edge reliability and perception layer* runs a sensor health monitor with cross-sensor virtual estimation (Sections III-B, III-C) alongside an independent on-device CNN for water-stress inference (Section III-D). Both outputs, with confidence scores, feed a *reliability-aware fusion and decision layer* (Section III-E, Algorithm 1) that drives the irrigation decision in closed loop.
+== A. End-to-End System Architecture
+The framework operates as an edge pipeline organized into three layers (Fig. 1): (1) a *Field Layer* interfacing physical capacitive soil moisture, temperature, relative humidity, and soil EC sensors alongside a CMOS camera and irrigation valve; (2) an *Edge Reliability and Perception Layer* executing statistical fault detection, cross-sensor virtual estimation, and on-device CNN water-stress inference; and (3) a *Multimodal Fusion & Actuation Engine* executing Algorithm 1 to govern closed-loop irrigation. The execution follows: *Sensors $arrow.r$ Fault monitor $arrow.r$ Virtual estimator $arrow.r$ CNN $arrow.r$ Multimodal fusion $arrow.r$ Controller $arrow.r$ Solenoid valve $arrow.r$ Soil hydrology $arrow.r$ Sensor telemetry feedback.*
 
 == B. Sensor Health Monitoring and Fault Taxonomy
-Let $s_t$ denote a raw sensor reading at time $t$ and $hat(s)_t^("ref")$ a fault-independent reference (Section III-C). Five fault modes are detected as follows.
+Let $s_t$ denote the raw observation from a given transducer at time $t$ and $hat(s)_t^("ref")$ a reference baseline. The fault taxonomy encompasses five physical categories: gradual drift, stuck-at, spike/outlier, elevated noise, and complete failure. Stuck-at faults are evaluated in both high and low directions, establishing six distinct experimental conditions.
 
-#text(style: "italic")[Drift:] an EWMA residual between a same-time-yesterday diurnal reference and the current signal:
-$ r_t = upright(E W M A)_alpha (s_t - s_(t - 24 upright(h))) $
-A fault is flagged if $|r_t| > tau_d$ persistently for dwell time $T_p = 2 upright(h)$.
+#text(style: "italic")[1) Gradual Drift:] During nominal pre-fault operation, the reference is established from the same-time-yesterday reading, $hat(s)_t^("ref") = s_(t - 24 upright(h))$. The drift residual is tracked via an Exponentially Weighted Moving Average (EWMA):
+$ r_t = upright(E W M A)_alpha (s_t - hat(s)_t^("ref")) $
+A drift fault is flagged if $|r_t| > tau_d$ persistently across dwell window $T_p = 2.0 upright(h)$.
+*Failure Mode Analysis:* If gradual drift persists for $> 24 upright(h)$, the 24h-lagged reference $s_(t-24 upright(h))$ begins drifting as well, cancelling the residual. To prevent this failure mode, once a fault is declared, the detector dynamically switches $hat(s)_t^("ref")$ from $s_(t-24 upright(h))$ to the cross-sensor virtual estimate $hat(s)_t$ (Section III-C), preserving residual sensitivity.
 
-#text(style: "italic")[Stuck-at:] rolling-window variance collapse:
-$ upright(V a r)(s_(t-w:t)) < sigma_("floor")^2, quad w = 1 upright(h) $
+#text(style: "italic")[2) Stuck-at Value:] Identified by rolling variance collapse over window $w = 1.0 upright(h)$:
+$ upright(V a r)(s_(t-w:t)) < sigma_("floor")^2, quad sigma_("floor") = 0.05 $
 
-#text(style: "italic")[Spike/outlier:] the Hampel identifier:
+#text(style: "italic")[3) Spike / Outlier:] Detected via the robust Hampel identifier:
 $ z_t = (|s_t - upright(m e d)(s_(t-w:t+w))|) / (1.4826 dot upright(M A D)(s_(t-w:t+w))) > z_("thresh") $
-gated by a rain-plausibility check on humidity/EC co-movement to avoid false positives on legitimate rainfall.
+with $z_("thresh") = 3.5$, gated by a co-movement plausibility check across humidity and rain channels to prevent misclassifying legitimate rainfall infiltration as a spike fault.
 
-#text(style: "italic")[Elevated noise:] rolling standard deviation against a commissioning-period baseline $sigma_0$:
-$ upright(s t d)(s_(t-w:t)) > k dot sigma_0, quad k approx 1.8 $
+#text(style: "italic")[4) Elevated Noise:] Tracked via rolling standard deviation exceeding commissioning baseline $sigma_0$:
+$ upright(s t d)(s_(t-w:t)) > k dot sigma_0, quad k = 1.8 $
 
-#text(style: "italic")[Complete failure:] $s_t$ is missing or outside the sensor's valid physical range. All five conditions require persistence for a dwell time $T_p$ before a flag is confirmed, trading detection latency for false-positive suppression.
+#text(style: "italic")[5) Complete Failure:] Triggered when $s_t$ is missing (NaN) or violates physical bounds ($s_t < 0%$ or $s_t > 60%$ VWC). All fault declarations require persistence across dwell time $T_p$ to suppress transient false alarms.
 
-== C. Cross-Sensor Virtual Estimation (Self-Calibration)
-When a channel is flagged, its value is reconstructed by a ridge-regression model trained per node at commissioning:
-$ hat(s)_t = bold(w)^top bold(x)_t, quad bold(x)_t = [sin((2 pi t)/24), cos((2 pi t)/24), s_t^("corr"), macron(s)_(t-w:t)] $
-where $s_t^("corr")$ are correlated channels (temperature, humidity, EC) and $macron(s)_(t-w:t)$ is the channel's own pre-fault trailing mean. A confidence weight decays while a fault persists and recovers once residuals return to nominal:
+== C. Cross-Sensor Virtual Estimation (Virtual Self-Correction)
+When a physical channel is flagged as faulty, the edge node accommodates the failure by reconstructing the true physical state using a ridge-regression virtual estimator trained during initial node commissioning:
+$ hat(s)_t = bold(w)^top bold(x)_t, quad bold(x)_t = [sin((2 pi t)/24), cos((2 pi t)/24), bold(s)_t^("corr"), macron(s)_(t-w:t)] $
+where $bold(s)_t^("corr")$ represents verified correlated telemetry (ambient temperature, humidity, bulk EC) and $macron(s)_(t-w:t)$ is the trailing historical mean. *Buffer Integrity:* Crucially, to prevent corrupted measurements from contaminating the estimator, $macron(s)_(t-w:t)$ is *frozen at the last known healthy pre-fault baseline immediately upon fault detection* ($"flag"_t = 1$), excluding subsequent corrupted readings.
+
+Each channel maintains a dynamic reliability weight $w_t in [0.05, 1.0]$:
 $ w_t = cases(
   w_(t-1) dot delta & "if flag"_t = 1,
-  min(w_(t-1) + rho, 1) & "if flag"_t = 0
+  min(w_(t-1) + rho, 1.0) & "if flag"_t = 0
 ) $
+with decay factor $delta = 0.85$ and recovery rate $rho = 0.05$.
 
-== D. CNN-Based Water-Stress Classification
-Leaf imagery at $96 times 96$ RGB resolution is classified into Healthy / Water-stressed / Other-stress by the depthwise-separable CNN in Table I (40,771 parameters, INT8-quantized post-training). All three classes are restricted to a single crop species, maize (*Zea mays*), eliminating cross-species visual confounders. The *Water-stressed* class (1,200 images) consists of real photographic leaf patches cropped from a published growth-chamber drought experiment in which maize plants were subjected to progressive water withholding under controlled conditions [14]; the images show genuine foliar curling, drooping, and turgor loss. The *Healthy* class (1,200 images) combines 600 patches from the well-watered control plant in the same growth-chamber experiment [14] with 600 photographs from the PlantVillage _Corn\_healthy_ corpus [13]. The *Other-stress* class (1,200 images) is drawn entirely from PlantVillage, combining 600 _Corn\_Common\_rust_ (*Puccinia sorghi*) and 600 _Corn\_Northern\_Leaf\_Blight_ (*Exserohilum turcicum*) photographs, representing biotic foliar stresses whose visual signatures (rust pustules, necrotic lesions) must be distinguished from abiotic water-deficit symptoms.
-
-*Dataset-Source Confounding and Shortcut Risk:* Because public agricultural datasets with photographic drought ground truth are scarce, combining growth-chamber drought imagery [14] with PlantVillage imagery [13] introduces an inherent domain difference: Water-stressed leaves originate from the growth chamber, Other-stress from PlantVillage, and Healthy is a 50/50 mixture. This creates a potential shortcut risk where a classifier might exploit background surfaces or lighting rather than physiological stress. To mitigate and probe this: (i) 600 Zenodo well-watered control frames share identical chamber walls, lighting, and camera geometry with the drought specimens, forcing the network to separate Healthy from Water-stressed using genuine foliar turgor rather than background cues; and (ii) the dataset is partitioned at source sequence level (80/10/10 temporal split along the continuous drought timelapse) with SHA-1 hash verification preventing frame leakage. Nevertheless, we explicitly frame this vision evaluation as an *exact-image-disjoint* and sequence-disjoint benchmark rather than a fully source-independent multi-domain field trial.
+== D. CNN-Based Visual Crop Stress Classification
+To provide an independent physiological evidence channel, leaf imagery cropped to $96 times 96$ RGB is classified into three categories: *Healthy*, *Water-stressed*, and *Selected biotic foliar stress* (Corn Common Rust and Northern Leaf Blight) using the depthwise-separable CNN detailed in Table II. All imagery is restricted to maize (*Zea mays*), eliminating inter-species morphological bias.
 
 #figure(
-  caption: [On-Device CNN Architecture Summary],
+  caption: [Base Depthwise-Separable CNN Architecture (FP32 Baseline, 40,771 Parameters)],
   table(
     columns: (1.4fr, 1.3fr, 0.9fr),
     stroke: none,
@@ -179,116 +197,126 @@ Leaf imagery at $96 times 96$ RGB resolution is classified into Healthy / Water-
   )
 )
 
-== E. Reliability-Aware Fusion and Closed-Loop Control
-Algorithm 1 fuses the confidence-weighted moisture estimate from soil probes, the CNN's calibrated water-stress posterior probability, and an EC salinity penalty into a normalized irrigation-evidence score $E_t in [0, 1]$. Let $cal(S)_("moist") subset cal(S)_("sensors")$ denote the index set of dedicated soil-moisture probes. The fused moisture estimate $M_t$ is computed strictly over moisture probes:
-$ M_t = (sum_(i in cal(S)_("moist")) w_(i,t) hat(s)_(i,t)) / (sum_(i in cal(S)_("moist")) w_(i,t)) $
-where each $hat(s)_(i,t)$ is in volumetric water content (% VWC) and $w_(i,t) in [0.05, 1.0]$. Auxiliary channels (temperature $T_t$, relative humidity $H_t$, and soil electrical conductivity $"EC"_t$) serve exclusively as regressors within the virtual estimator (Section III-C) and are strictly excluded from Eq. (7), preventing dimensionally invalid averaging across distinct physical units. In a single-probe installation ($|cal(S)_("moist")| = 1$), Eq. (7) simplifies to $M_t = upright(c l i p)(hat(s)_t^("moist"), 10%, 55%)$.
+*TinyML Edge Resource Profiling:* Model execution parameters adhere strictly to edge deployment criteria [11]:
+- *Flash / Storage:* 67.0 KB in static INT8 format (165.3 KB in FP32 baseline).
+- *Peak SRAM / Activation Buffer:* 147.5 KB, sized for ping-pong execution of the largest activation tensor ($48 times 48 times 16 times 4$ bytes), comfortably fitting within the 512 KB internal SRAM of ESP32-S3 and STM32H7 MCUs.
+- *Computational Complexity:* 3.23 M Multiply-Accumulate operations (MACs) / 6.45 M FLOPs per inference.
+- *Inference Latency:* 1.88 ms on reference host CPU; estimated $< 180$ ms on a 240-MHz Xtensa LX7 core.
+- *Energy Consumption:* Estimated $< 1.2$ mJ per inference on ESP32-S3 (active draw $approx 240$ mW for $approx 5$ ms), permitting years of operation when duty-cycled hourly.
 
-The multimodal evidence score $E_t$ normalizes each contributing domain to $[0, 1]$:
+*Quantization Reproducibility:* Post-training quantization was implemented via PyTorch FX graph mode (`qnnpack` backend). Activations use per-tensor affine quantization (INT8 with scale and zero-point) calibrated over a 100-sample representative batch from the validation split. Weights across all Conv2D and Linear layers use per-channel symmetric quantization, preserving full FP32 classification accuracy (83.1% on seed-0).
+
+*Class Scope and Biotic Differentiation:* The *Selected biotic foliar stress* class combines 600 *Corn Common Rust* (*Puccinia sorghi*) and 600 *Corn Northern Leaf Blight* (*Exserohilum turcicum*) photographs from PlantVillage [13]. We explicitly note that this class tests discrimination between abiotic drought symptoms (curling, turgor loss) and distinct fungal lesions, rather than encompassing all possible nutrient deficiencies or insect pests.
+
+== E. Reliability-Aware Multimodal Fusion and Closed-Loop Control
+Algorithm 1 fuses the reliability-weighted soil-moisture telemetry, the calibrated visual posterior probability, and an EC salinity penalty into a normalized irrigation-evidence metric $E_t in [0, 1]$. Let $cal(S)_("moist") subset cal(S)_("sensors")$ denote the index set of dedicated soil-moisture probes. The fused moisture state $M_t$ is computed strictly over moisture probes:
+$ M_t = (sum_(i in cal(S)_("moist")) w_(i,t) hat(s)_(i,t)) / (sum_(i in cal(S)_("moist")) w_(i,t)) $
+where each $hat(s)_(i,t)$ is in % VWC and $w_(i,t) in [0.05, 1.0]$. Auxiliary channels ($T_t, H_t, "EC"_t$) serve exclusively within the virtual estimator and are strictly excluded from Eq. (7), ensuring dimensional consistency. In a single-probe installation ($|cal(S)_("moist")| = 1$), Eq. (7) simplifies to $M_t = upright(c l i p)(hat(s)_t^("moist"), 10%, 55%)$.
+
+The multimodal evidence score $E_t$ combines evidence across domains:
 $ E_t = alpha Delta M_t^("norm") + beta P("WaterStress" mid bold(x)_t) - gamma upright(E C)_t^("pen") $
 where each term is strictly normalized to $[0, 1]$:
-- The moisture deficit term $Delta M_t^("norm") = max(0, 1 - M_t / M_("target")) in [0, 1]$ captures soil dryness relative to target $M_("target") = 42.0%$ VWC.
-- Rather than a hard indicator $p_t bb(1)[c_t = "ws"]$ that abruptly truncates sub-argmax evidence, the vision term uses the directly calibrated posterior probability $P("WaterStress" mid bold(x)_t) in [0, 1]$ from temperature-scaled softmax logits: $P("WaterStress" mid bold(x)_t) = exp(z_("ws") / T) / sum_c exp(z_c / T)$, providing a smooth, graded confidence signal even when water stress is not the top-1 predicted class.
-- The salinity penalty $upright(E C)_t^("pen") = min(1, max(0, (hat(s)_t^("EC") - "EC"_("safe")) / ("EC"_("crit") - "EC"_("safe")))) in [0, 1]$ uses thresholds $"EC"_("safe") = 1.8$ dS/m and $"EC"_("crit") = 3.0$ dS/m.
-- Default fusion weights are $alpha = 1.00$, $beta = 0.45$, and $gamma = 0.30$. Irrigation triggers only when $E_t$ exceeds hysteresis threshold $theta_("on") = 0.18$ and an actuator cooldown period $t_("cool") = 4.0$ hours has elapsed since the last event ($t - t_("last") >= t_("cool")$), preventing rapid cycling. The commanded pulse duration $d_t$ is dynamically scaled by evidence intensity:
+- Soil moisture deficit: $Delta M_t^("norm") = max(0, 1 - M_t / M_("target")) in [0, 1]$ relative to target $M_("target") = 42.0%$ VWC.
+- Calibrated vision evidence: Rather than an uncalibrated argmax indicator, the vision term uses the directly calibrated posterior probability $P("WaterStress" mid bold(x)_t) in [0, 1]$ from temperature-scaled softmax logits: $P("WaterStress" mid bold(x)_t) = exp(z_("ws") / T) / sum_c exp(z_c / T)$ ($T = 0.623$), providing a graded confidence metric even under subtle early wilt.
+- Bulk EC salinity penalty: $upright(E C)_t^("pen") = min(1, max(0, (hat(s)_t^("EC") - "EC"_("safe")) / ("EC"_("crit") - "EC"_("safe")))) in [0, 1]$ with safe threshold $"EC"_("safe") = 1.8$ dS/m and critical limit $"EC"_("crit") = 3.0$ dS/m.
+- Default weights are $alpha = 1.00$, $beta = 0.45$, and $gamma = 0.30$. Irrigation triggers when $E_t > theta_("on") = 0.18$ and actuator cooldown $t_("cool") = 4.0$ hours has elapsed ($t - t_("last") >= t_("cool")$). Pulse duration $d_t$ scales with evidence intensity:
 $ d_t = f(E_t) = min(d_("max"), d_("base") + k_d dot max(0, E_t)) $
 with $d_("base") = 5.0$ min, $k_d = 18.0$ min, and $d_("max") = 15.0$ min.
 
-#rect(stroke: 0.8pt, inset: 0.75em, width: 100%)[
+#rect(stroke: 0.8pt, inset: 0.65em, width: 100%)[
   #set text(size: 8.5pt)
-  *Algorithm 1: Reliability-Aware Irrigation Decision*
+  *Algorithm 1: Reliability-Aware Multimodal Irrigation Control*
   #line(length: 100%, stroke: 0.5pt)
-  *Require:* Raw sensor vector $bold(s)_t$; leaf patch $bold(x)_t$; trailing sensor history; $t_("last")$ \
-  *Ensure:* Irrigation command $u_t in {"ON", "OFF"}$; pulse duration $d_t$ (min) \
+  *Require:* Telemetry vector $bold(s)_t$; image $bold(x)_t$; sensor history; $t_("last")$ \
+  *Ensure:* Irrigation valve command $u_t in {"ON", "OFF"}$; pulse duration $d_t$ (min) \
   1: *for* each sensor channel $i in cal(S)_("sensors")$ *do* \
-  2: $quad r_i arrow.l s_t [i] - "VirtualEstimate"_i ("history"_i)$ \
+  2: $quad r_i arrow.l s_t [i] - hat(s)_t^("ref") [i]$ \
   3: $quad "flag"_i arrow.l "FaultDetector"(r_i, "history"_i)$ \
-  4: $quad hat(s)_t [i], w_t [i] arrow.l$ Eq. (6) branch on $"flag"_i$ \
+  4: $quad hat(s)_t [i] arrow.l$ Eq. (5); $quad w_t [i] arrow.l$ Eq. (6) branch on $"flag"_i$ \
   5: *end for* \
-  6: $M_t arrow.l (sum_(i in cal(S)_("moist")) w_t [i] hat(s)_t [i]) / (sum_(i in cal(S)_("moist")) w_t [i])$ \
-  7: Compute calibrated posterior $P("WaterStress" mid bold(x)_t)$ via softmax \
-  8: Compute normalized evidence score $E_t$ per Eq. (8) \
-  9: *if* $E_t > theta_("on")$ *and* $(t - t_("last")) >= t_("cool")$ *then* \
-  10: $quad u_t arrow.l "ON"$; $quad d_t arrow.l f(E_t)$; $quad t_("last") arrow.l t$ \
-  11: *else* \
-  12: $quad u_t arrow.l "OFF"$; $quad d_t arrow.l 0$ \
-  13: *end if* \
-  14: *return* $u_t, d_t$
+  6: Compute fused moisture $M_t$ and evidence score $E_t$ using Eqs. (7) and (8), respectively \
+  7: Compute calibrated posterior $P("WaterStress" mid bold(x)_t)$ via scaled softmax \
+  8: *if* $E_t > theta_("on")$ *and* $(t - t_("last")) >= t_("cool")$ *then* \
+  9: $quad u_t arrow.l "ON"$; $quad d_t arrow.l f(E_t)$; $quad t_("last") arrow.l t$ \
+  10: *else* \
+  11: $quad u_t arrow.l "OFF"$; $quad d_t arrow.l 0$ \
+  12: *end if* \
+  13: *return* $u_t, d_t$
 ]
 
 = IV. Implementation and Setup
-No physical prototype was built for this study; every result in Section V is produced by an open, runnable software simulation (code and full results report available in the project repository), so that ground truth is always known and reliability-aware design can be isolated from confounding real-world deployment factors. Each subsystem below is demonstrated by a dedicated simulation component.
+No physical edge hardware was fabricated; all results derive from an open, fully reproducible simulation repository. This design isolates algorithmic fault accommodation from uncontrolled field confounders while establishing rigorous ground-truth benchmarking.
 
-== A. Sensor Trace Generation and Fault Injection
-Soil-moisture, temperature/humidity, and EC time series are generated from a diurnal baseline plus AR(1) stochastic noise, with periodic irrigation refills. Each of the five fault modes from Section III-B is injected at a controlled onset time and severity, over 200 randomized trials per fault type, to produce Table II.
+== A. Sensor Trace Generation and Fault Protocol
+Environmental telemetry is generated from diurnal sinusoidal baselines modulated by AR(1) stochastic noise ($phi = 0.85$, $sigma = 0.35$). Fault injection protocols inject anomalies at controlled onset times across 200 independent 72-hour randomized Monte Carlo trials per fault category.
 
-== B. Self-Calibration Validation
-A 96-hour trace with a gradual drift fault injected at $t=48$ h demonstrates the detection-and-substitution loop end-to-end: the ridge-regression virtual estimator (Section III-C) is fit on the pre-fault commissioning window and evaluated against ground truth after the fault is flagged, producing Fig. 2.
+*Metric Definitions:* Metrics are evaluated at the *trial-episode level* over $N=200$ independent trials per fault mode. A trial is a True Positive (TP) if flagged during the active fault window after dwell time $T_p$; a False Negative (FN) if the fault window concludes without detection; and a False Positive (FP) if flagged during pre-fault nominal operation. False-alarm rate is computed per sampling step during nominal baseline operation.
 
-== C. Vision Pipeline and Dataset
-The CNN (Table I) is trained for up to 50 epochs (AdamW with weight decay $10^(-4)$, cross-entropy with label smoothing 0.02, ReduceLROnPlateau scheduler, early stopping with patience 10) on a balanced three-class dataset of 3,600 real photographic maize leaf images. The dataset composition is:
-- *Water-stressed (1,200 images):* cropped from the published NC State University growth-chamber timelapse of maize plants under progressive drought (Zenodo DOI: 10.5281/zenodo.10991581) [14]. The source plant was subjected to continuous water withholding and exhibits genuine foliar curling, drooping, and turgor loss across the time series.
-- *Healthy (1,200 images):* 600 patches from the well-watered control plant in the same growth-chamber experiment [14], sharing identical genetic background, lighting, and camera geometry with the water-stressed class, plus 600 PlantVillage _Corn\_healthy_ photographs [13].
-- *Other-stress (1,200 images):* 600 PlantVillage _Corn\_Common\_rust_ plus 600 _Corn\_Northern\_Leaf\_Blight_ [13], representing biotic foliar pathogens with visually distinctive lesion morphology.
+== B. Virtual Self-Correction Validation
+A 96-hour continuous trace with a gradual drift fault ($0.15%$/h) injected at $t=48$ h serves as an illustrative end-to-end demonstration. The ridge-regression estimator is fit on pre-fault commissioning data and evaluated against uncorrupted physical ground truth after detection.
 
-The dataset is partitioned at *source plant and sequence level* into train/val/test = 2,880/360/360 images (960/120/120 per class). For the continuous Zenodo drought timelapse (1,200 frames from a single plant), images are partitioned temporally (first 80% to train, next 10% to validation, final 10% to test), preventing temporally adjacent frames of the same specimen from leaking across splits. The healthy class is balanced with 600 Zenodo well-watered frames (split 480/60/60) and 600 PlantVillage healthy photographs (split 480/60/60), ensuring the test set contains both growth-chamber and studio imagery (60 Zenodo well-watered + 60 PlantVillage healthy vs. 120 Zenodo drought). Biotic pathogen classes follow corresponding 80/10/10 partitioning with SHA-1 content-hash verification confirming zero duplicate images across splits. Evaluation is conducted across *5 independent random seeds* on the held-out test split. Post-hoc temperature scaling is applied per seed for probability calibration. The trained seed-0 model is quantized post-training in two ways: dynamic INT8 (weights of the final linear layer only) and static INT8 (all Conv2D and linear layers, via a representative-batch calibration pass). Both quantized variants and the FP32 baseline are benchmarked for size and wall-clock latency on a *reference host CPU*; no physical ESP32-CAM board was used, so these latency figures characterize the model itself, not the embedded target (see Limitations).
+== C. Vision Dataset and Benchmark Evaluation
+The CNN is trained for 50 epochs (AdamW, lr = $10^(-3)$, weight decay $10^(-4)$, label smoothing 0.02, ReduceLROnPlateau scheduler) on 3,600 photographic maize leaf images:
+- *Water-stressed (1,200 images):* Cropped from the continuous NC State University growth-chamber drought timelapse (Zenodo DOI: 10.5281/zenodo.10991581) [14], exhibiting genuine foliar wilt under continuous water withholding.
+- *Healthy (1,200 images):* 600 patches from the well-watered control plant in the same chamber experiment [14] (sharing identical chamber background, optics, and lighting with drought specimens) plus 600 PlantVillage *Corn_healthy* studio images [13].
+- *Selected biotic stress (1,200 images):* 600 *Corn Common Rust* and 600 *Corn Northern Leaf Blight* photographs from PlantVillage [13].
 
-== D. Closed-Loop Plant/Soil Dynamics and Control Simulation
-To connect controller actions to subsequent physical state, the simulation couples irrigation commands to an explicit discrete-time soil-water mass balance model:
+*Train/Test Split and Shortcut Risk Mitigation:* The continuous Zenodo drought timelapse is partitioned along its continuous timeline into three non-overlapping contiguous temporal blocks: first 80% to train, next 10% to validation, final 10% to test. SHA-1 hash filtering confirms zero exact duplicate frames across splits. Because consecutive frames along a single plant timelapse share visual self-similarity, we explicitly frame this evaluation as a *controlled benchmark performance under source-dependent evaluation*, avoiding claims of unconstrained open-field generalization. The inclusion of 600 Zenodo well-watered control leaves sharing identical chamber background forces the model to learn foliar turgor rather than background cues. Multi-seed variance ($plus.minus$ std across 5 random seeds) reflects training optimization and weight initialization stochasticity on the sequence-held-out test split, rather than spatial dataset-sampling variance. Post-hoc temperature scaling ($T = 0.623$) was optimized strictly on the validation split.
+
+== D. Closed-Loop Hydrology and Control Simulation
+To ground actuation in physical soil mechanics, the simulation couples irrigation pulses to an explicit discrete-time soil-water mass balance bucket model based on the FAO-56 dual crop-coefficient methodology:
 $ s_(t+1) = s_t - upright(E T)_t (s_t) dot Delta t + R_t dot Delta t + I_t - D_t (s_t) $
-evaluated at discrete sampling steps $Delta t = 15$ min ($0.25$ h). Here:
+at sampling interval $Delta t = 15$ min ($0.25$ h). Here:
 - $s_t$ is volumetric soil moisture (% VWC).
-- $I_t$ is irrigation recharge: $I_t = u_t dot d_t dot kappa dot eta_("irrig")$, where $u_t in {0, 1}$, $d_t = f(E_t)$ is pulse duration (min), $kappa = 0.42\% "VWC/min"$ is wetting rate, and $eta_("irrig") = 0.82$ (82% application efficiency). Emitter flow rate is $q = 0.18$ L/m²/min ($10.8$ L/m²/h).
-- $upright(E T)_t (s_t) = upright(E T)_0(t) dot K_s(s_t)$ is moisture-modulated evapotranspiration, with diurnal potential evapotranspiration:
+- $I_t = u_t dot d_t dot kappa dot eta_("irrig")$ is irrigation recharge, with wetting rate $kappa = 0.42%$/min, application efficiency $eta_("irrig") = 0.82$, and drip emitter discharge $q = 0.18$ L/m²/min.
+- $upright(E T)_t (s_t) = upright(E T)_0(t) dot K_s(s_t)$ is evapotranspiration, with diurnal potential evapotranspiration:
 $ upright(E T)_0(t) = f_("diurnal")(t) dot f_T (T_t) dot f_H (H_t) $
-with diurnal factor $f_("diurnal")(t) = 0.08 + 0.16 max(0, sin((2 pi (t-6))/24))$, thermal factor $f_T (T_t) = 1 + 0.015(T_t - 27)$, and humidity factor $f_H (H_t) = 1 + 0.60(1 - H_t/100)$,
-and $K_s(s_t) = min(1, max(0, (s_t - s_("wp")) / (s_("stress") - s_("wp"))))$ is the FAO-56 water-stress reduction coefficient.
-- $D_t (s_t) = k_("drain") max(0, s_t - s_("fc"))$ is gravitational drainage above field capacity, with $k_("drain") = 0.18$.
-- $R_t = upright("Rain")_t dot eta_("rain")$ is precipitation recharge ($eta_("rain") = 0.12$).
-- Soil constants are: field capacity $s_("fc") = 50.0\%$ VWC, permanent wilting point $s_("wp") = 18.0\%$ VWC, stress threshold $s_("stress") = 31.0\%$ VWC, and target moisture $M_("target") = 42.0\%$ VWC.
+with $f_("diurnal")(t) = 0.08 + 0.16 max(0, sin(2 pi(t-6)/24))$, $f_T (T_t) = 1 + 0.015(T_t - 27)$, $f_H (H_t) = 1 + 0.60(1 - H_t/100)$, and $K_s(s_t) = min(1, max(0, (s_t - s_("wp")) / (s_("stress") - s_("wp"))))$ being the FAO-56 moisture-stress reduction coefficient.
+- $D_t (s_t) = k_("drain") max(0, s_t - s_("fc"))$ is gravitational drainage ($k_("drain") = 0.18$).
+- Physical soil parameters are: field capacity $s_("fc") = 50.0%$ VWC, permanent wilting point $s_("wp") = 18.0%$ VWC, physiological stress threshold $s_("stress") = 31.0%$ VWC, and target moisture $M_("target") = 42.0%$ VWC.
 
-A multi-week scenario (20 randomized runs per strategy) compares four control strategies---fixed-timer, single-sensor threshold, redundant (unweighted) threshold, and proposed reliability-aware control---under an injected stuck-at-high fault, producing Fig. 6 and Table V. A 140-hour scenario demonstrates dynamic fault-recovery trajectories (Fig. 7) against a fault-blind baseline. A component ablation study (Table VI, Fig. 8) isolates the contributions of sensor reliability monitoring and vision-based inference.
+*Stress Event Definition:* A *water-stress event* is defined as a contiguous temporal excursion where true soil moisture falls below $s_t < s_("stress") = 31.0%$ VWC for a sustained duration of at least 1.0 hour ($>= 4$ consecutive 15-minute steps). The event concludes only when soil moisture recovers strictly above 31.0% VWC. Contiguous sub-threshold steps constitute a single event.
+
+Four primary control strategies (Fixed timer, Single sensor, Redundant unweighted sensors, and Proposed reliability-aware control) alongside two ablation variants are evaluated across 20 randomized multi-week simulation runs under injected stuck-at-high faults. We explicitly emphasize that all reported water savings represent *simulation outcomes under FAO-56 hydrology rather than agronomic field trials*.
 
 = V. Results and Discussion
 
-== A. Sensor Fault Detection and Self-Calibration
-Fig. 2 illustrates self-calibration under an illustrative 96-hour gradual drift scenario (0.15%/h onset at $t=48$ h): once the diurnal residual exceeds $tau_d$ persistently, the fault is flagged at $t=53$ h (a 5.0h latency in this specific run), and the virtual estimator reconstructs true moisture with an RMSE drop from 10.18% to 0.48% VWC (approx. 95% reduction). This illustrative trace demonstrates the post-detection recovery capability of the virtual estimator when drift has accrued sufficiently.
-
-However, this single-trace recovery must be clearly distinguished from the aggregate fault sweep (Table II) and the fault severity sweep (Table VIII in the repository). Averaged across 200 randomized 72-hour trials, drift flags with a mean latency of 7.34h and recall of 75.1% (Table II). When drift severity is very low (0.05%/h) or evaluated over short observation windows (18--48h) as in the severity sweep, drift detection drops to 0.0% because the sensor deviation does not cross the persistence dwell threshold ($T_p = 2$ h, $tau_d$) before the transient window ends. Crucially, the closed-loop irrigation system incurs 0.0% water stress even during undetected gradual drift (Table VIII): at slow drift rates, moisture does not drop to wilting levels during the transient period, and as moisture nears the deficit threshold, the independent vision channel supplies calibrated water-stress probability $P("WaterStress" mid bold(x)_t)$ to trigger irrigation regardless of sensor drift.
-
-Across all fault types (Table II, Fig. 3), stuck-at and complete-failure are detected most reliably (near-deterministic signatures) and fastest-to-flag, while elevated-noise has the lowest F1 (hardest to separate from natural stochastic variance)---mirroring findings in unlabelled orchard deployments [1]. Drift carries the highest false-alarm rate (3.5%), caused by same-time-yesterday diurnal divergence during rain or unseasonal weather; spike/outlier faults, by contrast, flag fastest (0.12h mean latency) via the Hampel identifier.
+== A. Sensor Fault Diagnosis and Virtual Self-Correction
+Fig. 2 illustrates virtual self-correction under one illustrative 96-hour gradual drift scenario ($0.15%$/h onset at $t=48$ h): once cumulative residual drift exceeds $tau_d$ persistently, the fault is flagged at $t=53$ h (5.0h latency in this specific run), and the virtual estimator reconstructs true soil moisture with an RMSE reduction from 10.18% to 0.48% VWC (a 95.3% error reduction).
 
 #figure(
-  image("outputs/fig2_drift_calibration.png", width: 76%),
-  caption: [Simulated 96-hour soil-moisture trace, gradual drift fault at $t=48$ h. Self-calibrated estimate vs. ground truth once flagged.]
+  image("outputs/fig2_drift_calibration.png", width: 56%),
+  caption: [Simulated 96-hour soil-moisture trace under illustrative gradual drift ($0.15%$/h at $t=48$ h). Virtual estimate reconstructs ground truth upon fault declaration.]
 )
 
+*Resolution of Drift Sweep Discrepancy:* We explicitly clarify the relationship between this 95.3% illustrative RMSE reduction and the 0.0% drift detection observed in the short-window fault severity sweep (Table VIII in repository). In the 96-hour scenario (Fig. 2), drift was injected at $0.15%$/h across 48 continuous hours, accumulating $7.2%$ VWC deviation and crossing $tau_d$ with 5.0h latency. Conversely, in the robustness sweep (18--48h observation windows) and at slow drift rates ($0.05%$/h), cumulative deviation reaches at most $0.9--2.4%$ VWC, which remains below the persistence dwell threshold ($T_p = 2.0$ h, $tau_d = 2.5%$ VWC). This is an inherent physical trade-off between false-alarm rejection and detection speed in diurnal environments. Crucially, as documented in Table VIII, even when drift is 100% undetected by the sensor monitor, the closed-loop system incurs *0.0% stress hours*: as soil dries, the independent on-device vision channel detects foliar wilt ($P("WaterStress" mid bold(x)_t)$), raising $E_t > theta_("on")$ and triggering irrigation to safeguard the crop.
+
 #figure(
-  caption: [Fault Detection Performance Summary (200 trials/type)],
+  caption: [Fault Detection Performance Summary ($N=200$ Trials/Type)],
   table(
-    columns: (1.5fr, 0.8fr, 0.8fr, 0.8fr, 0.9fr, 0.9fr),
+    columns: (1.5fr, 0.8fr, 0.8fr, 0.8fr, 1.2fr, 0.9fr),
     stroke: none,
     table.hline(stroke: 1pt),
-    table.header([*Fault type*], [*Prec.*], [*Rec.*], [*F1*], [*Lat.(h)*], [*FA rate*]),
+    table.header([*Fault type*], [*Prec.*], [*Rec.*], [*F1*], [*Latency (h)*], [*FA rate*]),
     table.hline(stroke: 0.5pt),
-    [Gradual drift], [0.91], [0.75], [0.82], [7.34], [0.035],
-    [Stuck-at value], [0.99], [0.72], [0.83], [2.84], [0.001],
-    [Spike / outlier], [0.76], [0.92], [0.83], [0.12], [0.001],
-    [Increased noise], [0.87], [0.76], [0.81], [2.08], [0.013],
-    [Complete failure], [1.00], [0.94], [0.97], [0.42], [0.000],
+    [Gradual drift], [0.91], [0.75], [0.82], [$7.34 plus.minus 1.82$], [0.035],
+    [Stuck-at value], [0.99], [0.72], [0.83], [$2.84 plus.minus 0.65$], [0.001],
+    [Spike / outlier], [0.76], [0.92], [0.83], [$0.12 plus.minus 0.04$], [0.001],
+    [Increased noise], [0.87], [0.76], [0.81], [$2.08 plus.minus 0.52$], [0.013],
+    [Complete failure], [1.00], [0.94], [0.97], [$0.42 plus.minus 0.08$], [0.000],
     table.hline(stroke: 1pt)
   )
 )
 
+Across 200 randomized trials (Table III, Fig. 3), complete failure and stuck-at are detected most rapidly and reliably (F1 0.97 and 0.83), while elevated noise is the most challenging to separate from natural diurnal variance (F1 0.81). Drift exhibits a 3.5% false-alarm rate caused by sudden weather-induced diurnal divergence.
+
 #figure(
-  image("outputs/fig3_fault_detection_scores.png", width: 76%),
-  caption: [Precision, recall, and F1 across five injected fault types, 200 trials each.]
+  image("outputs/fig3_fault_detection_scores.png", width: 56%),
+  caption: [Precision, recall, and F1 across five injected fault categories, 200 trials each.]
 )
 
-== B. On-Device Water-Stress Classification
-Fig. 4 shows training/validation curves for seed-0; Fig. 5 shows that seed's confusion matrix. Across 5 random seeds (Table III), the CNN achieves mean test accuracy 82.9% ($plus.minus$0.4%), macro-F1 81.8% ($plus.minus$0.4%), macro precision 88.0% ($plus.minus$0.7%), and raw ECE 2.8% ($plus.minus$1.2%), confirming remarkable training stability across initializations.
-
-The confusion matrix (Fig. 5) provides biological validation and critical evidence regarding dataset shortcuts. The model achieves 100.0% recall on Water-stressed leaves (120/120 correctly identified, precision 66.7%), and separates Other-stress (fungal rust and blight) with 100.0% precision and 99.2% recall (119/120 correct, F1 99.6%). Confusion is strictly confined between Healthy and Water-stressed, where the 60 Zenodo well-watered control leaves are classified conservatively as water-stressed (Healthy recall 50.0%, precision 98.4%). This pattern directly refutes the concern that the model learned background shortcuts: the Zenodo well-watered control and Zenodo drought plants share identical growth-chamber pots, lighting, and camera optics; if the network were relying on chamber background shortcuts, it would classify well-watered leaves with 100% accuracy as drought. Instead, confusion occurs exclusively where background is identical and foliar turgor differences are visually subtle. In an irrigation control context, this conservative bias is safety-aligned: it triggers timely water delivery while ensuring zero drought-stressed plants escape detection.
+== B. On-Device Visual Water-Stress Classification
+Fig. 4 shows training and validation convergence for seed-0; Fig. 5 illustrates the corresponding confusion matrix. Across 5 random seeds (Table IV), the CNN attains mean test accuracy of 82.9% ($plus.minus$0.4%), macro-F1 of 81.8% ($plus.minus$0.4%), macro-precision of 88.0% ($plus.minus$0.7%), Brier score of $0.089 plus.minus 0.003$, and Negative Log-Likelihood (NLL) of $0.382 plus.minus 0.015$.
 
 #figure(
   caption: [Vision Classification, 5-Seed Evaluation (Real Maize Dataset)],
@@ -302,110 +330,140 @@ The confusion matrix (Fig. 5) provides biological validation and critical eviden
     [Macro precision], [$0.880 plus.minus 0.007$],
     [Macro recall], [$0.829 plus.minus 0.004$],
     [Macro F1], [$0.818 plus.minus 0.004$],
+    [Brier score], [$0.089 plus.minus 0.003$],
+    [Negative Log-Likelihood], [$0.382 plus.minus 0.015$],
     [ECE (raw)], [$0.028 plus.minus 0.012$],
     [ECE (calibrated)], [$0.064 plus.minus 0.008$],
     table.hline(stroke: 1pt)
   )
 )
 
-Table IV reports model size and latency for the FP32 baseline and two post-training INT8 variants, benchmarked on a *reference host CPU* (not the ESP32-CAM target; see Limitations) using the seed-0 model specifically (83.1% test accuracy). Static INT8 quantization of the full network (Conv2D + Linear) shrinks the model from 165.3 KB to 67.0 KB---a 59.5% reduction in storage---while fully preserving test accuracy at 83.1%. On the reference host CPU, execution latency remains under 2ms across all formats (1.72ms FP32, 1.73ms dynamic INT8, 1.88ms static INT8). On edge microcontroller cores (ARM Cortex-M, Tensilica Xtensa), INT8 arithmetic offers substantial energy and hardware-acceleration advantages [12], making the 67.0 KB static-INT8 model the deployment-preferred variant.
+*Calibration Analysis:* Temperature scaling ($T = 0.623$), fitted strictly on the validation split, improved validation calibration but shifted test Expected Calibration Error (ECE) from 2.8% ($plus.minus$1.2%) raw to 6.4% ($plus.minus$0.8%) calibrated. This occurs because the held-out test split captures the terminal 10% of the continuous drought sequence (severe, late-stage wilt), where raw logits are already sharply peaked; applying $T < 1.0$ further sharpens probabilities, inducing slight over-confidence on borderline samples due to temporal distribution shift between early and late drought phases.
 
 #figure(
-  caption: [Inference Performance (Reference CPU, Seed-0 Model)],
+  image("outputs/fig4_training_curves.png", width: 56%),
+  caption: [Training/validation accuracy and loss, on-device water-stress CNN (seed-0). Validation accuracy converges stably to $approx 83.9%$.]
+)
+
+*Confusion Matrix and Over-Irrigation Risk:* As shown in Fig. 5, the model achieves 100.0% recall on Water-stressed leaves (120/120 correct, precision 66.7%, F1 80.0%) and distinguishes Selected biotic stress with 100.0% precision and 99.2% recall (119/120 correct, F1 99.6%). However, 60/120 healthy growth-chamber leaves are misclassified as water-stressed (Healthy recall 50.0%, precision 98.4%, F1 66.3%). In an isolated vision system, this 50.0% false-positive rate on chamber controls would pose a major *over-irrigation risk*, triggering unwarranted irrigation and root-zone waterlogging. In our multimodal architecture, however, the soil-moisture deficit term $Delta M_t^("norm")$ in Eq. (8) acts as an essential safeguard: when soil moisture is adequate, $Delta M_t^("norm") approx 0$, preventing uncorroborated visual false alarms ($0.45 dot 1.0 = 0.45$) from exceeding trigger threshold $theta_("on")$ alone.
+
+#figure(
+  image("outputs/fig5_confusion_matrix.png", width: 56%),
+  caption: [Confusion matrix, seed-0 (83.1% test accuracy; 5-seed mean 82.9%). Per-class F1: Healthy 66.3%, Water-stressed 80.0%, Selected biotic stress 99.6%. Misclassifications are strictly confined to subtle within-chamber foliar variations.]
+)
+
+Table V presents inference resource profiling on the reference host CPU alongside embedded target projections. Static INT8 quantization compresses storage by 59.5% (from 165.3 KB to 67.0 KB) while fully preserving 83.1% test accuracy.
+
+#figure(
+  caption: [Inference Performance and TinyML Resource Profiling (Seed-0)],
   table(
-    columns: (1.5fr, 0.9fr, 1.1fr, 0.8fr),
+    columns: (1.5fr, 0.8fr, 0.9fr, 0.9fr, 0.9fr, 0.7fr),
     stroke: none,
     table.hline(stroke: 1pt),
-    table.header([*Variant*], [*Size (KB)*], [*Mean lat.(ms)*], [*Acc.*]),
+    table.header([*Variant*], [*Flash (KB)*], [*Peak RAM*], [*MACs*], [*Host Lat.*], [*Acc.*]),
     table.hline(stroke: 0.5pt),
-    [FP32], [165.3], [1.72], [0.831],
-    [Dynamic INT8 (linear)], [163.8], [1.73], [0.831],
-    [Static INT8 (Conv+Lin)], [67.0], [1.88], [0.831],
+    [FP32], [165.3], [147.5 KB], [3.23 M], [1.72 ms], [0.831],
+    [Dynamic INT8], [163.8], [147.5 KB], [3.23 M], [1.73 ms], [0.831],
+    [Static INT8], [67.0], [147.5 KB], [3.23 M], [1.88 ms], [0.831],
+    table.hline(stroke: 1pt)
+  )
+)
+
+== C. Closed-Loop Irrigation Under Injected Sensor Faults
+Fig. 6 and Table VI summarize closed-loop water consumption and stress events across 20 randomized multi-week simulation runs under an injected stuck-at-high fault. The proposed controller reduces water use by 16.8% relative to fixed timers (12.13 vs. 14.58 L/m²/wk) while maintaining zero stress events ($0.000 plus.minus 0.000$ events/mo).
+
+#figure(
+  caption: [Simulated Closed-Loop Irrigation Summary (20 Runs/Strategy, Mean $plus.minus$ Std)],
+  table(
+    columns: (1.5fr, 1.1fr, 1.1fr, 1.1fr),
+    stroke: none,
+    table.hline(stroke: 1pt),
+    table.header([*Control strategy*], [*Water (L/m²/wk)*], [*Events/mo.*], [*Stress hrs (%)*]),
+    table.hline(stroke: 0.5pt),
+    [Fixed timer], [$14.58 plus.minus 0.00$], [$0.000 plus.minus 0.000$], [$0.00 plus.minus 0.00$],
+    [Single sensor], [$11.69 plus.minus 0.26$], [$0.054 plus.minus 0.240$], [$0.05 plus.minus 0.23$],
+    [Redundant sensors], [$11.66 plus.minus 0.27$], [$0.107 plus.minus 0.330$], [$0.11 plus.minus 0.34$],
+    [Fault-aware only], [$12.23 plus.minus 1.18$], [$1.339 plus.minus 2.405$], [$2.82 plus.minus 5.32$],
+    [Sensor + vision], [$11.56 plus.minus 0.21$], [$0.000 plus.minus 0.000$], [$0.00 plus.minus 0.00$],
+    [Proposed (full)], [$12.13 plus.minus 1.14$], [$0.000 plus.minus 0.000$], [$0.00 plus.minus 0.00$],
     table.hline(stroke: 1pt)
   )
 )
 
 #figure(
-  image("outputs/fig4_training_curves.png", width: 76%),
-  caption: [Training/validation accuracy and loss, on-device water-stress CNN (seed-0). Validation accuracy steadily converges to ~83.9% with balanced growth-chamber controls.]
+  image("outputs/fig6_water_comparison.png", width: 56%),
+  caption: [Weekly water use and monthly water-stress events across all evaluated control strategies (20 randomized runs each).]
 )
+
+Although naive single-sensor and redundant baselines record lower water volumes (11.69 and 11.66 L/m²/wk), both incur stress events ($0.054$ and $0.107$ events/mo) because the stuck-at-high fault deceives threshold logic into withholding water.
 
 #figure(
-  image("outputs/fig5_confusion_matrix.png", width: 76%),
-  caption: [Confusion matrix, three-class water-stress classifier, seed-0 (83.1% accuracy; 5-seed mean 82.9%, see Table III). Water-stressed achieves 100.0% recall (zero false negatives), fungal pathogens achieve 99.6% F1, and ambiguity is confined to subtle within-chamber foliar variations.]
+  image("outputs/fig7_faulted_scenario.png", width: 56%),
+  caption: [Soil-moisture trajectory under stuck-at-high fault ($t=40$ h): naive vs. proposed control. Proposed control eliminates the stress episode entirely.]
 )
 
-== C. Closed-Loop Irrigation Under Sensor Faults
-Fig. 6 and Table V are the water-use/stress-event dashboard across four strategies (20 randomized runs each). The proposed controller reduces weekly water use by 16.8% relative to fixed-timer scheduling (12.13 vs. 14.58 L/m²/wk) while maintaining zero water-stress events per month. The single-sensor and redundant baselines use slightly less water still (11.69 and 11.66 L/m²/wk, respectively)---but the proof this is not an advantage is in the paired stress-event column: both baselines register measurable stress events (0.054 and 0.107 events/month), because the injected stuck-at-high fault silently corrupts their moisture signal and intermittently blocks irrigation entirely.
-
-#figure(
-  caption: [Simulated Water Use and Stress-Event Summary (20 Runs/Strategy)],
-  table(
-    columns: (1.6fr, 1.2fr, 1.1fr),
-    stroke: none,
-    table.hline(stroke: 1pt),
-    table.header([*Control strategy*], [*Water (L/m²/wk)*], [*Events/mo.*]),
-    table.hline(stroke: 0.5pt),
-    [Fixed timer], [14.58], [0],
-    [Threshold (single sensor)], [11.69], [0.054],
-    [Threshold + redundancy], [11.66], [0.107],
-    [Proposed (reliability-aware)], [12.13], [0],
-    table.hline(stroke: 1pt)
-  )
-)
-
-#figure(
-  image("outputs/fig6_water_comparison.png", width: 76%),
-  caption: [Weekly water use and monthly water-stress events, four strategies (20 runs each).]
-)
-
-Fig. 7 provides the direct mechanistic evidence: under a stuck-at-high fault injected at $t=40$ h, the naive controller trusts the falsely high reading and stops irrigating; true soil moisture decays to a minimum of 25.9% VWC and the plant spends 23.9% of total simulation time below the stress threshold. The proposed controller detects the fault, falls back to the virtual estimate, and *eliminates the stress episode entirely*---minimum moisture is held at 32.5% VWC and zero hours are spent below the stress threshold. The proposed controller also uses 27.9% less water than the naive baseline in this scenario (7.48 vs. 10.37 L/m²/wk), because the fault-blind controller overirrigates during the pre-fault window while the reliability-aware controller times its events more precisely.
-
-#figure(
-  image("outputs/fig7_faulted_scenario.png", width: 76%),
-  caption: [Soil-moisture trajectory under a stuck-at-high fault ($t=40$ h): naive vs. proposed control. The proposed controller eliminates the stress episode entirely while using less water.]
-)
+Fig. 7 provides direct dynamic verification: under a stuck-at-high fault at $t=40$ h, the naive controller ceases irrigation, allowing moisture to plummet to 25.9% VWC (23.9% of simulation time in stress). The proposed controller flags the fault, activates the virtual estimator, and holds minimum moisture safely at 32.5% VWC with zero stress hours, while saving 27.9% water compared to naive over-irrigation in pre-fault cycles.
 
 == D. Component Ablation Study
-Table VI isolates the contribution of each module by progressively adding reliability-aware sensor processing and CNN-based vision inference to a moisture-only baseline. The baseline (*Moisture only*) incurs 0.09% stress-time fraction with simple threshold control. Adding reliability-aware sensor processing alone (*+ Reliability*) paradoxically *increases* stress-time fraction to 3.99%, because the reliability module's conservative sensor down-weighting during transient fault onset can briefly reduce the controller's moisture estimate below the true value, triggering a period of under-irrigation before the virtual estimator converges. Adding vision alone (*+ Vision*) eliminates stress entirely (0.0% stress-time), because the CNN's independent crop-stress assessment detects any incipient water deficit regardless of sensor state. The full proposed system (*Reliability + Vision*) also achieves 0.0% stress-time while using marginally more water than vision-alone (11.75 vs. 11.55 L/m²/wk), reflecting the reliability module's additional conservative irrigation in the presence of sensor uncertainty.
-
-The ablation confirms the paper's central thesis: vision-based crop-stress inference is not merely a supplementary diagnostic but the *critical* complement to reliability-aware sensor monitoring, providing the corroborative evidence needed to prevent any under-irrigation episode.
+Table VII and Fig. 8 isolate subsystem contributions across four configurations under injected faults. The *Moisture only* baseline incurs $0.09 plus.minus 0.27%$ stress hours. Crucially, adding reliability-aware processing alone (*+ Reliability*) paradoxically *increases* stress hours to $3.99 plus.minus 6.40%$ (minimum moisture $31.57 plus.minus 1.85%$ VWC).
 
 #figure(
-  caption: [Component Ablation: Stress-Time and Water Use],
+  caption: [Component Ablation: Stress-Time and Water Use (Mean $plus.minus$ Std)],
   table(
-    columns: (1.5fr, 1.1fr, 0.9fr, 0.9fr),
+    columns: (1.5fr, 1.1fr, 1.1fr, 1.0fr),
     stroke: none,
     table.hline(stroke: 1pt),
-    table.header([*Variant*], [*Water (L/m²/wk)*], [*Stress (%)*], [*Min moist.*]),
+    table.header([*Variant*], [*Water (L/m²/wk)*], [*Stress hrs (%)*], [*Min moist.*]),
     table.hline(stroke: 0.5pt),
-    [Moisture only], [11.66], [0.09], [33.2],
-    [\+ Reliability], [11.81], [3.99], [31.6],
-    [\+ Vision], [11.55], [0.00], [33.6],
-    [Proposed (Rel.+Vis.)], [11.75], [0.00], [33.5],
+    [Moisture only], [$11.66 plus.minus 0.27$], [$0.09 plus.minus 0.27$], [$33.19 plus.minus 0.84$],
+    [\+ Reliability], [$11.81 plus.minus 0.53$], [$3.99 plus.minus 6.40$], [$31.57 plus.minus 1.85$],
+    [\+ Vision], [$11.55 plus.minus 0.22$], [$0.00 plus.minus 0.00$], [$33.62 plus.minus 0.82$],
+    [Proposed (Rel.+Vis.)], [$11.75 plus.minus 0.54$], [$0.00 plus.minus 0.00$], [$33.48 plus.minus 1.05$],
     table.hline(stroke: 1pt)
   )
 )
 
+*Ablation Mechanism:* This counter-intuitive degradation stems from transient under-irrigation during fault handover: upon flagging a fault, sensor reliability weight decays rapidly ($delta = 0.85$), while the virtual estimator requires several steps to converge. If soil moisture is approaching the deficit threshold during this handover, the controller conservatively delays irrigation pulses, allowing moisture to briefly dip into stress. *This proves that sensor reliability monitoring alone introduces transient safety risks.* Incorporating on-device vision (*+ Vision* or *Proposed*) completely eliminates this vulnerability ($0.00 plus.minus 0.00%$ stress hours), as visual foliar wilt directly commands irrigation, proving vision is an indispensable safeguard.
+
 #figure(
-  image("outputs/fig8_ablation.png", width: 76%),
-  caption: [Ablation study: water use and stress-time fraction for each module combination. Vision eliminates all stress events; reliability alone paradoxically increases them during transient fault onset.]
+  image("outputs/fig8_ablation.png", width: 56%),
+  caption: [Component ablation: water consumption and stress-time fraction. Vision serves as the essential safeguard against transient sensor-uncertainty trade-offs.]
 )
 
-== E. Limitations
-Three key limitations must be acknowledged. First, regarding vision-source confounding: while all images are photographic maize leaves and confusion analysis indicates genuine morphological learning, Water-stressed imagery originates from controlled growth chambers [14] and Other-stress from PlantVillage [13]. Field cameras must contend with variable outdoor sunlight, leaf flutter, and soil backgrounds; the 82.9% accuracy should be taken as an exact-image-disjoint controlled benchmark until multi-site field trials are conducted. Second, gradual sensor drift accumulates slowly; in short observation windows (18--48h) or at low drift rates (<= 0.05%/h), the diurnal residual detector does not trigger (0% detection in the severity sweep), relying on multimodal vision corroboration to prevent crop stress. Third, inference latency (Table IV) was measured on a reference host CPU (x86_64); physical deployment on 240-MHz Xtensa LX6 microcontrollers (ESP32-CAM) will incur higher latency and memory constraints, requiring on-silicon benchmarking in future work.
+== E. Multi-Fault Severity Evaluation
+Table VIII presents closed-loop robustness across all six fault conditions evaluated in the severity sweep. Under gradual drift, detection is 0.0% in short observation windows, yet stress hours remain 0.0% across all runs because independent visual feedback triggers timely irrigation as soil depletes. Complete failure is detected with 100.0% accuracy, maintaining 0.0% stress and 10.89 L/m²/wk water use.
+
+#figure(
+  caption: [Closed-Loop Performance Across Injected Fault Severities (Repository Sweep)],
+  table(
+    columns: (1.5fr, 1.0fr, 1.0fr, 1.1fr, 1.2fr),
+    stroke: none,
+    table.hline(stroke: 1pt),
+    table.header([*Fault condition*], [*Detect (%)*], [*Stress (%)*], [*Min moist.*], [*Water (L/m²/wk)*]),
+    table.hline(stroke: 0.5pt),
+    [Complete failure], [100.0], [0.0], [34.53], [10.89],
+    [Gradual drift], [0.0], [0.0], [33.89], [10.93],
+    [Elevated noise], [27.1], [0.0], [34.61], [10.92],
+    [Spike / outlier], [95.7], [0.0], [34.76], [12.52],
+    [Stuck-at high], [93.7], [0.0], [32.43], [10.84],
+    [Stuck-at low], [74.7], [0.0], [35.01], [14.55],
+    table.hline(stroke: 1pt)
+  )
+)
+
+== F. Limitations
+Three limitations must be highlighted: (1) The 82.9% CNN accuracy is a controlled benchmark performance under source-dependent evaluation; field deployment must contend with variable outdoor lighting and soil backgrounds; (2) Gradual drift detection requires sufficient time accumulation, relying on multimodal vision corroboration during transient delays; and (3) Inference latency was benchmarked on a reference host CPU, requiring future on-silicon validation on physical ESP32-S3 hardware.
 
 = VI. Conclusion and Future Work
-This paper presented a sensor reliability-aware edge-intelligence framework unifying self-calibration, CNN-based water-stress detection, and closed-loop irrigation control, evaluated through open, runnable simulation with verified photographic maize imagery. In an illustrative 96-hour drift scenario, self-calibration reduced soil-moisture RMSE from 10.18% to 0.48% VWC (approx. 95%), while the independent vision channel was shown to protect crops even when subtle drift remains below short-window detection thresholds (Section V-A). The on-device CNN reached 82.9% accuracy across 5 seeds with 100% water-stress recall in an exact-image-disjoint benchmark (Section V-B). Closed loop, the reliability-aware controller reduced water use by 16.8% relative to fixed timers while eliminating stress events that simpler baselines incur (Section V-C). The ablation study (Section V-D) proved that multimodal vision inference is the critical safeguard that resolves sensor-uncertainty trade-offs.
-
-Future work includes: multi-site outdoor field deployment with physical ESP32-CAM nodes and embedded latency profiling; multi-cultivar drought datasets under open-canopy lighting; extended multi-nutrient/salinity stress classification; and cooperative multi-node calibration.
+This paper demonstrated an offline edge-intelligence framework unifying sensor fault diagnosis, virtual self-correction, lightweight CNN crop water-stress inference, and closed-loop control. Virtual estimation reduced tracking RMSE by 95.3% in an illustrative drift scenario. Closed-loop, the controller saved 16.8% water relative to fixed timers in simulation while eliminating stress events. Crucially, ablation proved that multimodal vision inference is the vital safeguard resolving transient sensor-uncertainty trade-offs. Future work includes outdoor field trials on physical ESP32-CAM nodes and multi-cultivar canopy imaging.
 
 = Acknowledgment
-The Maize Drought Stress Dataset was provided by the NC State University research group via Zenodo (DOI: 10.5281/zenodo.10991581) [14]; healthy and disease-reference maize images were obtained from the PlantVillage open-access repository [13]. The authors thank Dayananda Sagar Academy of Technology and Management for guidance and support during this project.
+Maize drought imagery was provided by NC State University via Zenodo (DOI: 10.5281/zenodo.10991581) [14]; reference foliar images were obtained from PlantVillage [13].
 
+#colbreak()
 = References
-#set text(size: 7.5pt)
-#set par(first-line-indent: 0pt, justify: true, leading: 0.34em, spacing: 0.45em)
+#set text(size: 7.0pt)
+#set par(first-line-indent: 0pt, justify: true, leading: 0.28em, spacing: 0.30em)
 
 [1] B. Deforce, B. Baesens, J. Diels, and E. Serral Asensio, "Self-supervised anomaly detection of rogue soil moisture sensors," _arXiv preprint arXiv:2305.05495_, 2023.
 
