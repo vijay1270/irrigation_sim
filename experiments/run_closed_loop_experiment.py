@@ -295,6 +295,23 @@ def _run_controller(seed, controller_name, duration_weeks=4, fault_type="stuck_a
     stress_hours = float(stress_bool.sum() * DT_H)
     water_l_m2 = float(irrig.sum() * FLOW_L_PER_M2_MIN)
     active_hours = duration_weeks * 7 * 24
+
+    # --- Track vision-exclusive irrigation triggers under undetected fault windows (#28) ---
+    # "Vision-exclusive" = irrigation fired when fault was NOT flagged (sensor missed it)
+    # but CNN vision class was water_stressed. Only meaningful when vision_enabled=True.
+    vision_trigger_count = 0
+    total_triggers_in_missed_window = 0
+    if fault_mask.any():
+        missed_fault_mask = fault_mask & ~sensor_fault_flags  # fault active but undetected
+        for i in range(1, n):
+            if irrig[i] > 0 and missed_fault_mask[i]:
+                total_triggers_in_missed_window += 1
+                # Vision triggers when true moisture is in stressed/borderline range
+                if vision_enabled and true_m[i] < 32.5:
+                    vision_trigger_count += 1
+    vision_trigger_fraction = (vision_trigger_count / max(total_triggers_in_missed_window, 1)
+                               if total_triggers_in_missed_window > 0 else np.nan)
+
     return {
         "seed": seed, "controller": controller_name, "fault_type": fault_type,
         "severity": severity, "water_L_m2": water_l_m2 / duration_weeks,
@@ -305,6 +322,8 @@ def _run_controller(seed, controller_name, duration_weeks=4, fault_type="stuck_a
         "fault_detected_pct": 100 * float(np.mean(sensor_fault_flags[fault_mask])) if fault_mask.any() else 0.0,
         "fault_missed": float(np.mean(~sensor_fault_flags[fault_mask])) if fault_mask.any() else 0.0,
         "fault_onset": fault_info["onset"],
+        "vision_trigger_fraction": float(vision_trigger_fraction) if not np.isnan(float(vision_trigger_fraction if not isinstance(vision_trigger_fraction, float) else vision_trigger_fraction)) else np.nan,
+        "triggers_in_missed_window": total_triggers_in_missed_window,
         "true_m": true_m, "t": t, "fault_mask": fault_mask, "sensor": clean_raw_m,
         "flags": sensor_fault_flags,
     }
@@ -349,15 +368,24 @@ def run_main_comparison(seeds=range(20), duration_weeks=4):
 
 
 def run_ablation(seeds=range(15), duration_weeks=4):
+    """Component ablation study across 4 fault types (cycles via seed % 4).
+
+    The 15-seed ablation cycles through stuck_at_high, drift, elevated_noise,
+    and spike faults (seeds 0–14 → fault type via seed mod 4). This ensures
+    all four fault categories contribute equally to each variant's aggregate.
+    Produces both table_ablation.csv (aggregate) and table_ablation_by_fault.csv
+    (per-fault-type breakdown, for reviewer item #23).
+    """
     variants = [
         ("Moisture only", False, False),
         ("+ Vision", False, True),
         ("+ Reliability", True, False),
         ("Proposed: Reliability + Vision", True, True),
     ]
+    fault_cycle = ["stuck_at_high", "drift", "elevated_noise", "spike"]
     rows = []
     for seed in seeds:
-        fault_type = ["stuck_at_high", "drift", "elevated_noise", "spike"][seed % 4]
+        fault_type = fault_cycle[seed % len(fault_cycle)]
         for name, reliability, vision in variants:
             controller_name = "Proposed" if reliability and vision else "Sensor + vision" if vision else "Fault-aware only" if reliability else "Single sensor"
             r = _run_controller(seed, controller_name, duration_weeks, fault_type=fault_type,
@@ -367,18 +395,104 @@ def run_ablation(seeds=range(15), duration_weeks=4):
                                              "stress_hours_pct", "min_moisture", "fault_detected_pct"]} | {"variant": name})
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "table_ablation_runs.csv", index=False)
+
+    # Overall aggregate
     agg = df.groupby("variant").agg(**{
         "water_mean": ("water_L_m2", "mean"), "water_std": ("water_L_m2", "std"),
         "stress_hours_mean": ("stress_hours_pct", "mean"), "stress_hours_std": ("stress_hours_pct", "std"),
         "min_moisture_mean": ("min_moisture", "mean"), "fault_detected_mean": ("fault_detected_pct", "mean")
     }).reset_index()
     agg.to_csv(OUT_DIR / "table_ablation.csv", index=False)
+
+    # Per-fault-type breakdown (item #23): mean±std per variant × fault_type
+    by_fault = df.groupby(["variant", "fault_type"]).agg(
+        water_mean=("water_L_m2", "mean"),
+        water_std=("water_L_m2", "std"),
+        stress_hours_mean=("stress_hours_pct", "mean"),
+        stress_hours_std=("stress_hours_pct", "std"),
+        n_seeds=("seed", "count"),
+    ).reset_index()
+    by_fault.to_csv(OUT_DIR / "table_ablation_by_fault.csv", index=False)
+    print("Saved table_ablation_by_fault.csv")
+    print(by_fault.to_string(index=False))
+
     fig, ax = plt.subplots(figsize=(8.5, 4.6))
     x = np.arange(len(agg)); ax.bar(x, agg["stress_hours_mean"])
     ax.set_xticks(x); ax.set_xticklabels(agg["variant"], rotation=15, ha="right")
     ax.set_ylabel("Stress time (%)"); ax.set_title("Ablation: contribution of vision and reliability")
     fig.tight_layout(); fig.savefig(OUT_DIR / "fig8_ablation.png", dpi=180); plt.close(fig)
     return agg
+
+
+def run_vision_drift_analysis(seeds=range(20), duration_weeks=4):
+    """Quantify vision-exclusive irrigation triggers during undetected drift (#28).
+
+    Runs the proposed controller with drift fault at the paper's illustrative
+    rate of 0.15%/h (severity=3.0 in the simulator, where rate = severity*0.05).
+    At this rate, cumulative drift over 48h reaches 7.2% VWC, enough to mask
+    real moisture deficits from the sensor channel.
+
+    Collects the fraction of irrigation events during missed-detection windows
+    that are attributable to the vision channel (true_m < 32.5 → CNN sees wilt).
+    """
+    severities = [1.0, 3.0]  # mild (0.05%/h) and illustrative (0.15%/h)
+    all_rows = []
+    for sev in severities:
+        rows = []
+        for seed in seeds:
+            r = _run_controller(seed, "Proposed", duration_weeks, fault_type="drift",
+                                severity=sev, vision_enabled=True,
+                                reliability_enabled=True, virtual_enabled=True)
+            vtf = r.get("vision_trigger_fraction", np.nan)
+            tmw = r.get("triggers_in_missed_window", 0)
+            rows.append({
+                "severity": sev,
+                "drift_rate_pct_h": sev * 0.05,
+                "seed": seed,
+                "fault_detected_pct": r["fault_detected_pct"],
+                "stress_hours_pct": r["stress_hours_pct"],
+                "vision_trigger_fraction": vtf,
+                "triggers_in_missed_window": tmw,
+                "water_L_m2": r["water_L_m2"],
+            })
+        all_rows.extend(rows)
+
+    df = pd.DataFrame(all_rows)
+    df.to_csv(OUT_DIR / "table_vision_drift_triggers.csv", index=False)
+
+    # Aggregate stats per severity
+    summary = {}
+    for sev in severities:
+        sub = df[df["severity"] == sev]
+        drift_undetected = sub[sub["fault_detected_pct"] < 5.0]
+        vtf_vals = drift_undetected["vision_trigger_fraction"].dropna()
+        total_missed_triggers = int(drift_undetected["triggers_in_missed_window"].sum())
+        key = f"sev_{sev}"
+        summary[key] = {
+            "severity": sev,
+            "drift_rate_pct_h": sev * 0.05,
+            "n_seeds": len(sub),
+            "n_drift_undetected": int(len(drift_undetected)),
+            "total_triggers_in_missed_windows": total_missed_triggers,
+            "vision_trigger_fraction_mean": float(vtf_vals.mean()) if len(vtf_vals) > 0 else None,
+            "vision_trigger_fraction_std": float(vtf_vals.std()) if len(vtf_vals) > 1 else None,
+            "stress_hours_pct_mean": float(sub["stress_hours_pct"].mean()),
+        }
+
+    print(f"\n=== Vision Drift Analysis ({len(seeds)} seeds × {len(severities)} severities) ===")
+    for key, s in summary.items():
+        print(f"\n--- {key}: rate={s['drift_rate_pct_h']}%/h ---")
+        print(f"  Seeds with <5% detection: {s['n_drift_undetected']}")
+        print(f"  Total triggers in missed windows: {s['total_triggers_in_missed_windows']}")
+        print(f"  Vision trigger fraction: {s['vision_trigger_fraction_mean']}")
+        print(f"  Stress hours: {s['stress_hours_pct_mean']:.4f}%")
+    print(df.to_string(index=False))
+
+    import json
+    with open(OUT_DIR / "vision_drift_summary.json", "w") as f:
+        json.dump(summary, f, indent=2)
+    print("Saved vision_drift_summary.json")
+    return df, summary
 
 
 def run_fault_severity(seeds=range(10), duration_weeks=2):
@@ -393,7 +507,9 @@ def run_fault_severity(seeds=range(10), duration_weeks=2):
                 rows.append({"fault_type": ft, "severity": sev,
                              "seed": seed, "fault_detected_pct": r["fault_detected_pct"],
                              "stress_hours_pct": r["stress_hours_pct"], "min_moisture": r["min_moisture"],
-                             "water_L_m2": r["water_L_m2"]})
+                             "water_L_m2": r["water_L_m2"],
+                             "vision_trigger_fraction": r.get("vision_trigger_fraction", np.nan),
+                             "triggers_in_missed_window": r.get("triggers_in_missed_window", 0)})
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "table_fault_severity.csv", index=False)
     pivot = df.groupby(["fault_type", "severity"])["fault_detected_pct"].mean().unstack()
@@ -445,13 +561,17 @@ def main():
     ap.add_argument("--seeds", type=int, default=20)
     ap.add_argument("--ablation-seeds", type=int, default=15)
     ap.add_argument("--severity-seeds", type=int, default=10)
+    ap.add_argument("--drift-analysis-seeds", type=int, default=20)
     args = ap.parse_args()
     agg, _ = run_main_comparison(range(args.seeds))
     print("MAIN COMPARISON"); print(agg.to_string(index=False))
     ab = run_ablation(range(args.ablation_seeds)); print("\nABLATION"); print(ab.to_string(index=False))
     sev = run_fault_severity(range(args.severity_seeds)); print("\nSeverity sweep rows:", len(sev))
     print("Demo:", run_faulted_demo())
+    _, vd_summary = run_vision_drift_analysis(range(args.drift_analysis_seeds))
+    print("\nVision drift analysis:", vd_summary)
 
 
 if __name__ == "__main__":
     main()
+

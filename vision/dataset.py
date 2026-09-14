@@ -259,6 +259,21 @@ def _assign_group_splits(df: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
     usual case where every image is its own group, it behaves like a regular
     stratified shuffle. Exact duplicates share their content hash/group and
     therefore cannot leak between splits.
+
+    SINGLE-PLANT CONSTRAINT (important for evaluation framing):
+    The Zenodo drought timelapse dataset (DOI: 10.5281/zenodo.10991581) contains
+    exactly ONE physical drought plant and ONE well-watered control plant. A
+    truly plant-disjoint split — where entirely different physical plants are
+    assigned to train vs. test — is structurally impossible with this dataset.
+    The temporal block split employed here (first 80% → train, next 10% → val,
+    final 10% → test) is the maximum attainable source-disjoint separation:
+    it partitions phenologically distinct drought phases (early / mid / late
+    wilt) into non-overlapping temporal windows, so train and test never share
+    the same time point or consecutive frame from the same imaging session.
+    SHA-1 hash filtering additionally confirms zero exact-duplicate frames
+    across splits. Results are therefore correctly framed as a *controlled
+    benchmark under source-dependent temporal evaluation*, not as an
+    unconstrained plant-disjoint field generalization.
     """
     from sklearn.model_selection import StratifiedGroupKFold
 

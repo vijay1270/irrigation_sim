@@ -4,7 +4,8 @@ experiments/run_sensor_experiment.py
 Produces:
   outputs/fig2_drift_calibration.png
   outputs/fig3_fault_detection_scores.png
-  outputs/table3_fault_detection.csv
+  outputs/table3_fault_detection.csv          (aggregate point estimates, backward compat)
+  outputs/table3_fault_detection_with_ci.csv  (mean ± std across 200 trials per metric)
 """
 import os
 import sys
@@ -93,9 +94,14 @@ def run_drift_calibration_scenario(seed=1):
 
 # ---------------------------------------------------------------------------
 # Fig 3 / Table III: fault-detection P/R/F1 across all 5 fault types, N>=200 trials
+# UPDATED: also collect per-trial precision/recall/f1/fa_rate for mean±std
 # ---------------------------------------------------------------------------
 def run_fault_detection_trials(n_trials=200):
-    results = {ft: {"tp": 0, "fp": 0, "fn": 0, "tn": 0, "latencies": [], "false_alarm_rate": []} for ft in FAULT_TYPES}
+    # Per-trial accumulators: lists of per-trial metric values
+    per_trial = {ft: {"precision": [], "recall": [], "f1": [], "fa_rate": [], "latencies": []}
+                 for ft in FAULT_TYPES}
+    # Cumulative totals for the classic aggregate estimate (backward compat)
+    totals = {ft: {"tp": 0, "fp": 0, "fn": 0, "tn": 0} for ft in FAULT_TYPES}
 
     for trial in range(n_trials):
         rng = np.random.default_rng(1000 + trial)
@@ -149,32 +155,75 @@ def run_fault_detection_trials(n_trials=200):
             fp = int(np.sum(flags & ~mask))
             fn = int(np.sum(~flags & mask))
             tn = int(np.sum(~flags & ~mask))
-            results[ft]["tp"] += tp
-            results[ft]["fp"] += fp
-            results[ft]["fn"] += fn
-            results[ft]["tn"] += tn
+
+            # Cumulative totals
+            totals[ft]["tp"] += tp
+            totals[ft]["fp"] += fp
+            totals[ft]["fn"] += fn
+            totals[ft]["tn"] += tn
+
+            # Per-trial metrics
+            prec_trial = tp / max(tp + fp, 1)
+            rec_trial = tp / max(tp + fn, 1)
+            f1_trial = 2 * prec_trial * rec_trial / max(prec_trial + rec_trial, 1e-9)
+            fa_trial = fp / max(fp + tn, 1)
+            per_trial[ft]["precision"].append(prec_trial)
+            per_trial[ft]["recall"].append(rec_trial)
+            per_trial[ft]["f1"].append(f1_trial)
+            per_trial[ft]["fa_rate"].append(fa_trial)
+
             onset_candidates = np.where(mask)[0]
             flag_candidates = np.where(flags & mask)[0]
             if len(onset_candidates) and len(flag_candidates):
-                results[ft]["latencies"].append(float(t_hours[flag_candidates[0]] - t_hours[onset_candidates[0]]))
+                per_trial[ft]["latencies"].append(float(t_hours[flag_candidates[0]] - t_hours[onset_candidates[0]]))
             elif len(onset_candidates):
-                results[ft]["latencies"].append(np.nan)
-            denom = tp + fp + tn + fn
-            results[ft]["false_alarm_rate"].append(fp / max(fp + tn, 1))
+                per_trial[ft]["latencies"].append(np.nan)
 
+    # --- Aggregate table (backward-compatible point estimates) ---
     rows = []
     for ft in FAULT_TYPES:
-        r = results[ft]
+        r = totals[ft]
         precision = r["tp"] / max(r["tp"] + r["fp"], 1)
         recall = r["tp"] / max(r["tp"] + r["fn"], 1)
         f1 = 2 * precision * recall / max(precision + recall, 1e-9)
-        lat = np.asarray(r["latencies"], dtype=float)
+        lat = np.asarray(per_trial[ft]["latencies"], dtype=float)
+        fa = np.asarray(per_trial[ft]["fa_rate"], dtype=float)
         rows.append(dict(fault_type=ft, precision=precision, recall=recall, f1=f1,
                          mean_detection_latency_h=float(np.nanmean(lat)) if np.isfinite(lat).any() else np.nan,
-                         false_alarm_rate=float(np.mean(r["false_alarm_rate"]))))
+                         false_alarm_rate=float(np.mean(fa))))
 
     table = pd.DataFrame(rows)
     table.to_csv(os.path.join(OUT_DIR, "table3_fault_detection.csv"), index=False)
+
+    # --- NEW: per-trial mean ± std table ---
+    ci_rows = []
+    for ft in FAULT_TYPES:
+        pt = per_trial[ft]
+        lat = np.asarray(pt["latencies"], dtype=float)
+        prec_arr = np.asarray(pt["precision"], dtype=float)
+        rec_arr = np.asarray(pt["recall"], dtype=float)
+        f1_arr = np.asarray(pt["f1"], dtype=float)
+        fa_arr = np.asarray(pt["fa_rate"], dtype=float)
+        ci_rows.append({
+            "fault_type": ft,
+            "precision_mean": float(np.mean(prec_arr)),
+            "precision_std": float(np.std(prec_arr, ddof=1)),
+            "recall_mean": float(np.mean(rec_arr)),
+            "recall_std": float(np.std(rec_arr, ddof=1)),
+            "f1_mean": float(np.mean(f1_arr)),
+            "f1_std": float(np.std(f1_arr, ddof=1)),
+            "latency_mean": float(np.nanmean(lat)) if np.isfinite(lat).any() else np.nan,
+            "latency_std": float(np.nanstd(lat[np.isfinite(lat)], ddof=1)) if np.isfinite(lat).sum() > 1 else 0.0,
+            "fa_rate_mean": float(np.mean(fa_arr)),
+            "fa_rate_std": float(np.std(fa_arr, ddof=1)),
+            "n_trials": n_trials,
+        })
+
+    ci_table = pd.DataFrame(ci_rows)
+    ci_table.to_csv(os.path.join(OUT_DIR, "table3_fault_detection_with_ci.csv"), index=False)
+    print("Saved table3_fault_detection_with_ci.csv")
+    print(ci_table[["fault_type", "precision_mean", "precision_std", "recall_mean", "recall_std",
+                     "f1_mean", "f1_std", "latency_mean", "latency_std", "fa_rate_mean", "fa_rate_std"]].to_string(index=False))
 
     fig, ax = plt.subplots(figsize=(8, 4.2))
     x = np.arange(len(table))
@@ -190,11 +239,11 @@ def run_fault_detection_trials(n_trials=200):
     fig.savefig(os.path.join(OUT_DIR, "fig3_fault_detection_scores.png"), dpi=150)
     plt.close(fig)
 
-    return table
+    return table, ci_table
 
 
 if __name__ == "__main__":
     drift_result = run_drift_calibration_scenario()
     print("Drift calibration scenario:", drift_result)
-    table = run_fault_detection_trials(n_trials=200)
+    table, ci_table = run_fault_detection_trials(n_trials=200)
     print(table)
