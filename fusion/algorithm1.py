@@ -23,11 +23,15 @@ def reliability_from_residual(residual: float | None, sigma: float = 1.5,
     return float(max(floor, min(1.0, math.exp(-abs(residual) / max(sigma, 1e-6)))))
 
 
-def ec_penalty(ec_value, ec_safe_threshold=1.8, scale=1.0):
+def ec_penalty(ec_value, ec_safe_threshold=1.8, ec_crit_threshold=3.0, scale=1.0):
+    """Normalized EC penalty in [0, 1] per Eq. (8)."""
+    if ec_crit_threshold is not None and ec_crit_threshold > ec_safe_threshold:
+        return min(1.0, max(0.0, (float(ec_value) - ec_safe_threshold) / (ec_crit_threshold - ec_safe_threshold))) * scale
     return max(0.0, (float(ec_value) - ec_safe_threshold)) * scale
 
 
 def f_duration(E_t, base_minutes=5.0, gain_minutes=18.0, max_minutes=15.0):
+    """Dynamic pulse duration f(E_t) in minutes per Eq. (9)."""
     return min(max_minutes, base_minutes + gain_minutes * max(float(E_t), 0.0))
 
 
@@ -40,6 +44,7 @@ class FusionParams:
     cooldown_hours: float = 4.0
     m_target: float = 42.0
     ec_safe_threshold: float = 1.8
+    ec_crit_threshold: float = 3.0
 
 
 class ReliabilityFusionController:
@@ -56,7 +61,12 @@ class ReliabilityFusionController:
 
     def step(self, t_hour, raw_moisture, virtual_moisture, moisture_flag,
              raw_ec, virtual_ec, ec_flag, cnn_class, cnn_confidence,
-             moisture_residual=None):
+             moisture_residual=None, p_water_stress: float | None = None):
+        """Execute one step of Reliability-Aware Fusion (Algorithm 1).
+        
+        Supports directly passing calibrated posterior probability p_water_stress
+        P(WaterStress | x_t) in [0, 1], or falling back to (cnn_class, cnn_confidence).
+        """
         self.w["moisture"] = self._update_weight(self.w["moisture"], moisture_flag, moisture_residual)
         if moisture_flag:
             s_hat_m = float(virtual_moisture)
@@ -66,17 +76,24 @@ class ReliabilityFusionController:
         self.w["ec"] = self._update_weight(self.w["ec"], ec_flag, None)
         s_hat_ec = float(virtual_ec if ec_flag else raw_ec)
 
-        # One physical moisture probe is available in this simulation. Its
-        # reliability determines whether the raw value or virtual estimate is used.
-        # Keep reconstructed measurements inside physically meaningful limits
-        # so a transiently poor regression prediction cannot command an
-        # unbounded actuator duration.
+        # Eq. (7): Fused soil moisture estimate over moisture probe set.
+        # In single-probe deployment, simplified to physical clipping:
         M_t = float(min(55.0, max(10.0, s_hat_m)))
-        stress_indicator = 1.0 if cnn_class == "water_stressed" else 0.0
-        vision_evidence = float(max(0.0, min(1.0, cnn_confidence))) * stress_indicator
-        E_t = (self.p.alpha * (1.0 - M_t / self.p.m_target)
+
+        # Eq. (8): Vision evidence term - calibrated posterior or confidence * indicator
+        if p_water_stress is not None:
+            vision_evidence = float(max(0.0, min(1.0, p_water_stress)))
+        else:
+            stress_indicator = 1.0 if cnn_class == "water_stressed" else 0.0
+            vision_evidence = float(max(0.0, min(1.0, cnn_confidence))) * stress_indicator
+
+        delta_m_norm = max(0.0, 1.0 - M_t / self.p.m_target)
+        ec_pen_norm = ec_penalty(s_hat_ec, self.p.ec_safe_threshold, self.p.ec_crit_threshold)
+
+        # Eq. (8): Normalized evidence score E_t in [0, 1]
+        E_t = (self.p.alpha * delta_m_norm
                + self.p.beta * vision_evidence
-               - self.p.gamma * ec_penalty(s_hat_ec, self.p.ec_safe_threshold))
+               - self.p.gamma * ec_pen_norm)
         E_t = float(min(1.5, max(-1.0, E_t)))
 
         since_last = t_hour - self.t_last_irrigation
