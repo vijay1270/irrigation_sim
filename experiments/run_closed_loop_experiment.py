@@ -525,7 +525,7 @@ def run_fault_severity(seeds=range(10), duration_weeks=2):
 
 
 def run_faulted_demo(seed=42, duration_hours=140):
-    # Long deterministic scenario specifically for teacher demonstration.
+    # 140-hour deterministic scenario for dynamic verification under sustained stuck-at-high fault (Section V-C, Fig. 7).
     # A high stuck-at fault begins at 40 h and persists for 72 h.
     weeks = duration_hours / 168.0
     r_naive = _run_controller(seed, "Single sensor", duration_weeks=weeks,
@@ -567,7 +567,7 @@ def main():
     print("MAIN COMPARISON"); print(agg.to_string(index=False))
     ab = run_ablation(range(args.ablation_seeds)); print("\nABLATION"); print(ab.to_string(index=False))
     sev = run_fault_severity(range(args.severity_seeds)); print("\nSeverity sweep rows:", len(sev))
-    print("Demo:", run_faulted_demo())
+    print("Fault scenario benchmark (Fig. 7):", run_faulted_demo())
     _, vd_summary = run_vision_drift_analysis(range(args.drift_analysis_seeds))
     print("\nVision drift analysis:", vd_summary)
 

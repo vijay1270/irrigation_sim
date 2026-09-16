@@ -196,7 +196,7 @@ def main(argv=None):
     torch.save(static_qmodel, OUT_DIR / "model_seed0_static_int8_cpu.pt")
     table4.to_csv(OUT_DIR / "table4_inference_performance.csv", index=False)
 
-    # Calibration metadata for downstream fusion/demo.
+    # Calibration metadata for downstream multimodal fusion evaluation.
     with open(OUT_DIR / "calibration.json", "w") as f:
         json.dump({"seed": seeds[0], "temperature": seed0_temp,
                    "method": "validation-set temperature scaling"}, f, indent=2)

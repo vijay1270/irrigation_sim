@@ -1,83 +1,96 @@
-# Sensor-Reliability-Aware Edge Intelligence for Closed-Loop Irrigation
+# A Simulation-Based Sensor Reliability-Aware Edge-Intelligence Framework for Crop Water-Stress Detection and Closed-Loop Irrigation
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![IEEE ICAPSM 2026](https://img.shields.io/badge/Paper-IEEE%20Format-brightgreen.svg)](IEEE_Crop_Stress_Paper.pdf)
+[![IEEE Paper](https://img.shields.io/badge/Paper-IEEE%20Format-brightgreen.svg)](IEEE_Crop_Stress_Paper.pdf)
 
-A fully offline edge-intelligence framework that unifies **hardware self-diagnosis and self-calibration**, **on-device TinyML crop water-stress classification**, and **closed-loop reliability-weighted multimodal irrigation control**.
+> **Authors:** K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N\*, Saranya S N, Madhumala R B  
+> **Affiliation:** Department of Computer Science and Engineering (IoT, Cybersecurity incl. Blockchain), Dayananda Sagar Academy of Technology and Management, Bengaluru, India  
+> **Contact:** charantejakb@gmail.com, turagakrishnakartheek@gmail.com, dhatrishvemullapally@gmail.com, vijayraghavan2018@gmail.com, saranya-csicb@dsatm.edu.in, madhumala-cse@dsatm.edu.in  
+> **\*Corresponding Author:** Vijaya Raghavan N (vijayraghavan2018@gmail.com)
+
+---
+
+## 📖 Overview
+
+Precision agriculture increasingly relies on Internet of Things (IoT) sensor networks to optimize irrigation scheduling. However, low-cost field instrumentation is inherently susceptible to hardware degradation: capacitive soil-moisture probes suffer electrochemical drift, electrical conductivity (EC) sensors foul with biofilm, and analog front-ends experience intermittent spike and stuck-at faults. Conventional controllers naively trust every incoming measurement and depend on continuous cloud connectivity, exposing closed-loop hydraulic actuation to catastrophic over- or under-irrigation when transducers degrade.
+
+This repository provides the complete, open-source implementation of a **fully offline, sensor-reliability-aware edge-intelligence framework** that integrates:
+1. **Statistical Sensor Health Monitoring & Self-Calibration:** Autonomous detection of 5 physical fault modes across 6 experimental conditions, coupled with a causal ridge-regression virtual state observer that reconstructs true moisture states and freezes healthy history buffers upon fault declaration to prevent telemetry corruption.
+2. **On-Device TinyML Visual Stress Classification:** An edge-targeted depthwise-separable convolutional neural network (40,771 parameters, 67.0 KB static INT8) classifying crop water stress from photographic maize (*Zea mays*) imagery, post-hoc calibrated via temperature scaling ($T = 0.623$).
+3. **Reliability-Weighted Multimodal Closed-Loop Control (Algorithm 1):** Dynamic fusion of sensor credibility weights, calibrated visual posteriors, and EC salinity penalties governing solenoid actuation under an explicit FAO-56 dual crop-coefficient soil-water balance model.
 
 ---
 
 ## 🏛 System Architecture
 
-The node operates in three tightly coupled layers entirely on edge hardware:
+The architecture is organized into three functional layers executed entirely offline on edge hardware:
 
 ```text
                ┌────────────────────────────────────────────────────────┐
-               │              PHYSICAL FIELD ENVIRONMENT                │
-               │  Soil Moisture (VWC)  •  Air Temp/Humidity  •  EC / pH │
+               │              LAYER 1: FIELD TRANSDUCER LAYER           │
+               │  Capacitive Soil Moisture  •  Air Temp / Rel. Humidity │
+               │  Bulk EC / Salinity        •  CMOS Camera (96×96 RGB)  │
+               │  Hydraulic Solenoid Valve  •  Soil-Water Balance (FAO) │
                └───────────────────────────┬────────────────────────────┘
                                            │
                                            ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ LAYER 1: SENSOR HEALTH, FAULT DIAGNOSIS & SELF-CALIBRATION                            │
+│ LAYER 2: EDGE RELIABILITY & PERCEPTION LAYER (100% Offline TinyML)                   │
 │                                                                                       │
-│  [Incoming Sensor Streams]                                                            │
-│         │                                                                             │
-│         ├─► Hampel Filter / Temporal Residuals ──► 5 Fault Detectors (Drift, Stuck,   │
-│         │                                          Spike, Complete, High-Noise)       │
-│         │                                                         │                   │
-│         └─► Cross-Sensor Virtual State Estimator (Causal Ridge)   │                   │
-│                    │                                              ▼                   │
-│                    ▼                                     Reliability Weight           │
-│             Calibrated Moisture Trajectory (ŝ_t) ─────────►  w_sensor(t)             │
+│  [A. Sensor Health Monitor & Virtual Estimator] (sensors/)                            │
+│    • Exponentially Weighted Moving Average (EWMA) Drift Residual Tracking             │
+│    • Hampel Outlier Filter with Precipitation Plausibility Gating                     │
+│    • Rolling Variance Collapse (Stuck-At) & Rolling Noise Floor Estimator             │
+│    • Causal Ridge-Regression Virtual Observer (freezes healthy pre-fault buffer)       │
+│    • Dynamic Reliability Weighting: w_t ∈ [0.05, 1.0]                                 │
+│                                                                                       │
+│  [B. TinyML Crop Stress Visual Classifier] (vision/)                                  │
+│    • Depthwise-Separable CNN (40,771 params, 3.23M MACs, 67.0 KB static INT8)         │
+│    • Classes: Healthy, Water-Stressed, Selected Biotic Foliar Stress                  │
+│    • Validation Temperature Scaling Calibration (T = 0.623)                           │
 └──────────────────────────────────────────┬────────────────────────────────────────────┘
                                            │
                                            ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ LAYER 2: ON-DEVICE TinyML VISION CLASSIFIER                                           │
+│ LAYER 3: MULTIMODAL FUSION & CLOSED-LOOP ACTUATION ENGINE (fusion/)                   │
 │                                                                                       │
-│  [OV2640 Camera Patch (96×96 RGB)]                                                    │
-│         │                                                                             │
-│         ▼                                                                             │
-│  WaterStressCNN (40.7k params, 67.0 KB static INT8, <2ms CPU)                        │
-│         │                                                                             │
-│         ▼                                                                             │
-│  Temperature-Calibrated Probabilities: [Healthy, Water-Stressed, Other-Stress]       │
-│         │                                                                             │
-│         ▼                                                                             │
-│  Visual Stress Evidence p_stress(t) & Visual Confidence w_vision(t)                   │
-└──────────────────────────────────────────┬────────────────────────────────────────────┘
-                                           │
-                                           ▼
-┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ LAYER 3: MULTIMODAL FUSION & CLOSED-LOOP IRRIGATION CONTROL                           │
-│                                                                                       │
-│  Dynamic Confidence Fusion:                                                           │
-│    S*(t) = w_sensor(t) · ŝ_t  +  w_vision(t) · [1 - p_stress(t)]                      │
-│                                                                                       │
-│  Decision Engine:                                                                     │
-│    IF S*(t) < θ_on AND Cooldown Elapsed ──► Actuate Solenoid Valve / Drip Irrigation │
+│  [Algorithm 1: Reliability-Aware Multimodal Irrigation Control]                       │
+│    • Fused Moisture Metric: M_t = ∑(w_i · ŝ_i) / ∑(w_i)                               │
+│    • Multimodal Evidence:   E_t = clip(α·ΔM_norm + β·P(WaterStress|x) - γ·EC_pen,0,1) │
+│    • Actuation Decision:    IF E_t > θ_on (0.18) AND Cooldown Elapsed (4.0 h)         │
+│                             THEN Actuate Valve for d_t = f(E_t) [5–15 min]            │
+│                             ELSE Hold Valve CLOSED                                    │
 └───────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 📊 Key Experimental Findings
+## 📊 Summary of Experimental Results
 
-All metrics are experimentally measured across **5 independent random seeds** using real photographic maize imagery and full hydraulic simulation:
+All empirical results reported in the manuscript are fully reproducible from the code and data contained in this repository:
 
-| Metric | Measured Value | Scientific Significance |
-|---|---|---|
-| **Vision Classification Accuracy** | **82.89% $\pm$ 0.37%** | Honest 5-seed evaluation on same-chamber maize |
-| **Water-Stress Detection Recall** | **100.0% (120/120)** | **Zero false negatives** (no drought-stressed crop is missed) |
-| **Fungal Disease F1-Score** | **99.58%** | Disentangles biotic pathogen lesions from drought curling |
-| **Sensor Drift RMSE Reduction** | **10.18% $\to$ 0.48% VWC** | **95.3% error reduction** via causal cross-sensor virtual sensing |
-| **Weekly Water Savings** | **16.8% reduction** | 12.13 vs. 14.58 L/m²/wk compared to fixed-timer scheduling |
-| **Crop Stress Under Stuck-at Fault**| **0.0% vs. 23.9%** | Naive baseline starved crops for 24% of time; proposed system: 0% |
-| **Static INT8 CNN Model Size** | **67.0 KB** | Runs comfortably in microcontrollers with $<512$ KB RAM |
-| **Host CPU Inference Latency** | **1.72 ms** (FP32) / **1.88 ms** (INT8) | Real-time edge inference without GPU acceleration |
+| Experimental Dimension | Evaluated Metric | Quantitative Result | Methodological Benchmark / Context |
+|---|---|---|---|
+| **Vision Classification** | Test Accuracy (5-seed mean) | **82.9% $\pm$ 0.4%** | Sequence-held-out temporal block split (Table IV) |
+| | Water-Stress Recall | **100.0% (120/120)** | Zero false negatives for foliar wilt symptoms |
+| | Fungal Biotic Stress F1 | **99.6%** | Disentangles biotic lesions from drought curling |
+| | Calibration Error (ECE) | **2.8% (raw) / 6.4% (cal.)** | Validation temperature scaling ($T = 0.623$) |
+| **Sensor Fault Diagnosis** | Gradual Drift Detection | **F1 = 0.79 $\pm$ 0.13** | Latency: 7.34 $\pm$ 3.01 h across 200 trials (Table III) |
+| | Stuck-at Value Detection | **F1 = 0.82 $\pm$ 0.05** | Latency: 2.83 $\pm$ 0.10 h (200 trials) |
+| | Complete Failure Detection | **F1 = 0.97 $\pm$ 0.01** | Latency: 0.42 $\pm$ 0.00 h (200 trials) |
+| **Virtual Self-Correction**| Tracking RMSE Reduction | **10.18% $\to$ 0.48% VWC** | **95.3% error reduction** under 0.15%/h drift (Fig. 2) |
+| **Closed-Loop Actuation** | Water Consumption Savings | **16.8% reduction** | 12.13 vs. 14.58 L/m²/wk vs. fixed timer ($p < 0.001$) |
+| | Stress Hours Under Stuck Fault | **0.0% vs. 23.9%** | Proposed: 0% stress; Naive baseline: 23.9% stress |
+| | Wilcoxon Paired Comparison | **$p = 0.024$ (water), $p = 0.043$ (stress)** | Significant improvement over Fault-aware-only (Table VI) |
+| **Component Ablation** | Multi-Fault Ablation Rotation | **15 seeds $\times$ 4 fault types** | Stuck-at-high, drift, noise, spike rotated (Table VII) |
+| | Handover Risk Isolation | **3.99% $\pm$ 6.40% stress** | +Reliability alone introduces transient handover dips |
+| | Multimodal Safeguard Proof | **0.00% $\pm$ 0.00% stress** | Multimodal fusion eliminates handover stress completely |
+| **Undetected Drift Sweep**| Vision-Exclusive Triggers | **54.5% of pulses from vision** | Under 0.15%/h drift when sensor fault is missed (Sec. V-A) |
+| **TinyML Edge Profiling** | Static INT8 Model Size | **67.0 KB** | 59.5% storage reduction from 165.3 KB FP32 (Table V) |
+| | Peak SRAM Working Buffer | **147.5 KB** | Sized for ping-pong execution on $<512$ KB MCUs |
+| | Host CPU Inference Latency | **1.88 ms** (INT8) | Estimated $<180$ ms on 240-MHz Xtensa LX7 core |
 
 ---
 
@@ -85,136 +98,184 @@ All metrics are experimentally measured across **5 independent random seeds** us
 
 ```text
 ├── data/
-│   ├── processed/              # 3,600 balanced 96×96 maize leaf images
-│   │   ├── healthy/            # 1,200 images (Zenodo well-watered + PlantVillage)
-│   │   ├── water_stressed/     # 1,200 images (Zenodo drought timelapse)
-│   │   ├── other_stress/       # 1,200 images (PlantVillage rust + blight)
-│   │   ├── groups.csv          # Source plant & temporal sequence group IDs
-│   │   └── manifest.csv        # SHA-1 hashes and leakage-safe 80/10/10 splits
-│   └── dataset_provenance.json # DOIs, licenses, and repository citations
+│   ├── processed/                   # 3,600 balanced 96×96 photographic maize images
+│   │   ├── healthy/                 # 1,200 images (Zenodo control + PlantVillage)
+│   │   ├── water_stressed/          # 1,200 images (Zenodo progressive drought timelapse)
+│   │   ├── other_stress/            # 1,200 images (PlantVillage Common Rust & Blight)
+│   │   ├── groups.csv               # Provenance and temporal sequence grouping metadata
+│   │   └── manifest.csv             # SHA-1 hashes and leakage-safe 80/10/10 splits
+│   └── dataset_provenance.json      # DOIs, licensing, and repository provenance
 ├── experiments/
-│   ├── run_sensor_experiment.py     # 200-trial fault detection & drift calibration
-│   ├── run_vision_experiment.py     # 5-seed CNN training, calibration & INT8 export
-│   ├── run_estimator_experiment.py  # Causal virtual-sensor model benchmarks
-│   └── run_closed_loop_experiment.py# Multi-week closed-loop hydraulic simulations
+│   ├── run_sensor_experiment.py     # 200-trial fault detection benchmarks (Table III)
+│   ├── run_vision_experiment.py     # 5-seed CNN training, calibration & INT8 export (Tables IV, V)
+│   ├── plot_reliability_diagram.py  # Calibration curves & ECE reliability diagram (Fig. reliability)
+│   ├── run_closed_loop_experiment.py# Multi-week closed-loop simulation, sweeps & ablation (Tables VI–VIII)
+│   ├── compute_paired_stats.py      # Wilcoxon signed-rank paired significance tests (Table VI)
+│   └── run_estimator_experiment.py  # Causal virtual observer model benchmarks
 ├── fusion/
-│   ├── confidence.py           # Live sensor reliability & visual confidence
-│   └── controller.py           # Reliability-weighted multimodal irrigation logic
+│   ├── algorithm1.py                # Implementation of Algorithm 1: Multimodal Fusion Controller
+│   └── controller_baselines.py      # Baseline controllers (Timer, Single, Redundant, Fault-Aware)
 ├── sensors/
-│   ├── calibrate.py            # Recursive sensor calibration routines
-│   ├── detect.py               # Hampel, CUSUM & residual fault detectors
-│   ├── faults.py               # Injected fault models (drift, stuck, spike, noise)
-│   ├── generate.py             # Diurnal agro-climatic synthetic time series
-│   └── state_estimator.py      # Cross-sensor Ridge state observer
+│   ├── calibrate.py                 # Recursive calibration and virtual estimation
+│   ├── detect.py                    # Residual, Hampel, and variance-based fault detectors
+│   ├── faults.py                    # Physical sensor fault injection models (5 categories)
+│   ├── generate.py                  # Diurnal agro-climatic synthetic time series generator
+│   ├── online.py                    # Online streaming sensor health monitor
+│   └── state_estimator.py           # Cross-sensor Ridge regression state observer
 ├── vision/
-│   ├── dataset.py              # Leakage-safe group splitting & manifest loader
-│   ├── model.py                # Lightweight WaterStressCNN architecture (40.7k params)
-│   ├── quantize.py             # Dynamic & Static INT8 FX quantization
-│   ├── train.py                # Training loops, LR schedules & temperature scaling
-│   └── make_groups_csv.py      # Source-level sequence grouping utility
-├── outputs/                    # Generated publication figures, models & tables
-│   ├── model_seed0.pt          # Trained PyTorch model (seed 0)
-│   ├── model_seed0_static_int8_cpu.pt # Quantized INT8 model (67.0 KB)
-│   ├── fig1_system_architecture.png
-│   ├── fig2_drift_calibration.png
-│   ├── fig4_training_curves.png
-│   ├── fig5_confusion_matrix.png
-│   ├── fig6_water_comparison.png
-│   ├── fig7_faulted_scenario.png
-│   └── *.csv                   # Complete raw evaluation tables (Tables III–VI)
-├── DATASET_LINKS.md            # Dataset access links, citations & Zenodo DOI
-├── IEEE_Crop_Stress_Paper.pdf  # Formatted 8-page IEEE conference paper
-├── Project_Explanation_and_Viva_Guide.pdf # 4-page technical pitch & viva Q&A guide
-├── paper.typ                   # Typst source of the IEEE paper
-├── paper_v2.tex                # LaTeX source of the IEEE paper
-├── demo.py                     # Interactive teacher demonstration script
-├── run_all.py                  # Full master pipeline runner
-└── validate_project.py         # End-to-end unit test & validation suite
+│   ├── dataset.py                   # Manifest loader & temporal block splitting logic
+│   ├── model.py                     # WaterStressCNN depthwise-separable architecture
+│   ├── quantize.py                  # PyTorch FX post-training INT8 quantization engine
+│   ├── train.py                     # Training loop, LR scheduling, and temperature scaling
+│   ├── calibration.py               # Post-hoc temperature scaling calibration
+│   ├── build_real_manifest.py       # Dataset manifest compiler and SHA-1 deduplication
+│   ├── ingest_real_maize.py         # Raw dataset ingestion and preprocessing pipeline
+│   └── make_groups_csv.py           # Group metadata generation utility
+├── outputs/                         # Publication evaluation tables, models, and figures
+│   ├── model_seed0.pt               # Trained PyTorch baseline model (seed 0)
+│   ├── model_seed0_static_int8_cpu.pt # Quantized INT8 edge model (67.0 KB)
+│   ├── fig1_system_architecture.png # System architecture diagram
+│   ├── fig2_drift_calibration.png   # 96-hour gradual drift self-correction trajectory
+│   ├── fig3_fault_detection_scores.png # Fault detection precision, recall, and F1
+│   ├── fig4_training_curves.png     # Convergence history over 50 training epochs
+│   ├── fig5_confusion_matrix.png    # 3-class test confusion matrix
+│   ├── fig6_water_comparison.png    # Closed-loop water vs. stress trade-off comparison
+│   ├── fig7_faulted_scenario.png    # 140-hour stuck-at fault dynamic response
+│   ├── fig8_ablation.png            # Subsystem ablation water and stress comparison
+│   ├── fig9_fault_severity_heatmap.png # Multi-fault severity detection sweep
+│   ├── fig_reliability_diagram.png  # Pre- and post-calibration reliability diagrams
+│   └── *.csv                        # Raw experimental outputs (Tables III–VIII)
+├── demo.py                          # 140-hour closed-loop fault accommodation benchmark (Fig. 7)
+├── generate_fig1.py                 # Vector diagram generator for system architecture
+├── make_project_zips.py             # Distribution archive packaging utility
+├── run_all.py                       # Master end-to-end experimental reproduction script
+├── validate_project.py              # Repository verification and sanity check suite
+├── requirements.txt                 # Pinned Python package dependencies
+├── DATASET_LINKS.md                 # Public data repository URLs and access instructions
+├── IEEE_Crop_Stress_Paper.pdf       # Compiled 8-page IEEE conference publication manuscript
+├── Sensor_Reliability_Aware_Edge_Intelligence_forAutonomous_Crop_Stress_Detection_andClosed_Loop_Irrigation .pdf # Full-title distribution PDF
+├── paper.typ                        # Typst manuscript source
+└── paper_v2.tex                     # LaTeX manuscript source
 ```
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Reproduction and Usage
 
-### 1. Installation
+### 1. Environment Configuration
 
 ```bash
-# Clone the repository
-git clone https://github.com/<your-username>/irrigation_sim.git
+# Clone repository
+git clone https://github.com/vijay1270/irrigation_sim.git
 cd irrigation_sim
 
-# Create virtual environment
+# Create and activate Python virtual environment
 python -m venv venv
-
-# Activate virtual environment
-# Windows PowerShell:
+# On Windows (PowerShell):
 .\venv\Scripts\Activate.ps1
-# Linux / macOS:
+# On Linux / macOS:
 source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Run the Interactive Fault Demo
+### 2. Verification Suite
 
-Run the 140-hour stuck-at sensor fault recovery scenario:
-
-```bash
-python demo.py
-```
-
-*Output summary:*
-```text
-=== SENSOR-RELIABILITY CLOSED-LOOP DEMO ===
-Simulation: 140.0 hours | Stuck-at-high fault at t=40.0h
-[Fault Blind]  Min Moisture: 25.9% VWC | Stress Time: 23.9% | Water: 10.37 L/m²/wk
-[Proposed]     Min Moisture: 32.5% VWC | Stress Time:  0.0% | Water:  7.48 L/m²/wk
---> Saved: outputs/fig7_faulted_scenario.png
-```
-
-### 3. Validate the Entire Pipeline
-
-Run the comprehensive test suite verifying sensor diagnostics, CNN inference, quantization, and closed-loop control:
+Run the unit test and validation suite to verify dataset integrity, sensor diagnostics, CNN inference, INT8 quantization, and closed-loop controller mechanics:
 
 ```bash
 python validate_project.py
 ```
 
-### 4. Reproduce Full Research Experiments
+### 3. Closed-Loop Fault Accommodation Benchmark (Fig. 7)
+
+Execute the deterministic 140-hour sustained stuck-at-high fault scenario comparing naive single-sensor threshold control against proposed reliability-aware multimodal control:
 
 ```bash
-# Run all experiments and regenerate figures/tables
-python run_all.py --publication
+python demo.py
+```
+
+### 4. Reproducing Specific Experimental Sections
+
+* **Sensor Fault Diagnosis & Table III:**
+  ```bash
+  python experiments/run_sensor_experiment.py
+  ```
+  Runs 200 randomized Monte Carlo trials per fault mode and generates `outputs/table3_fault_detection_with_ci.csv`, `outputs/fig2_drift_calibration.png`, and `outputs/fig3_fault_detection_scores.png`.
+
+* **Vision Model Training, Calibration & INT8 Export (Tables IV, V):**
+  ```bash
+  python experiments/run_vision_experiment.py --seeds 0,1,2,3,4
+  ```
+  Trains across 5 random seeds, fits validation temperature scaling, executes static INT8 quantization, and outputs `outputs/table4_inference_performance.csv` and `outputs/vision_summary.json`.
+
+* **Reliability Diagram Generation:**
+  ```bash
+  python experiments/plot_reliability_diagram.py
+  ```
+  Evaluates confidence calibration across classes and generates `outputs/fig_reliability_diagram.png`.
+
+* **Closed-Loop Hydraulic Simulation & Ablations (Tables VI, VII, VIII):**
+  ```bash
+  python experiments/run_closed_loop_experiment.py --seeds 20 --ablation-seeds 15 --severity-seeds 10
+  ```
+  Generates multi-week closed-loop comparison runs, ablation breakdowns across 4 fault types, fault severity sweeps, and vision drift trigger attribution.
+
+* **Paired Statistical Significance Tests (Table VI):**
+  ```bash
+  python experiments/compute_paired_stats.py
+  ```
+  Calculates Wilcoxon signed-rank test statistics and $p$-values across paired simulation seeds, outputting `outputs/table6_paired_stats.csv`.
+
+* **Master Reproduction:**
+  To run the entire pipeline end-to-end:
+  ```bash
+  python run_all.py --publication
+  ```
+
+---
+
+## 🔬 Dataset Provenance and Academic Integrity
+
+1. **Maize Drought Stress Dataset**
+   * **Source:** North Carolina State University Research Group
+   * **DOI:** [10.5281/zenodo.10991581](https://doi.org/10.5281/zenodo.10991581)
+   * **License:** Creative Commons Attribution 4.0 International (CC-BY 4.0)
+   * **Usage:** High-resolution continuous timelapse frames of maize (*Zea mays*) in controlled growth chambers under continuous water withholding (severe drought wilt).
+
+2. **PlantVillage Maize Disease Reference Dataset**
+   * **Source:** Hughes & Salathé (Pennsylvania State University)
+   * **DOI:** [10.48550/arXiv.1511.08060](https://doi.org/10.48550/arXiv.1511.08060)
+   * **License:** Open Access
+   * **Usage:** Verified photographic maize reference controls (`Corn___healthy`, `Corn___Common_rust`, `Corn___Northern_Leaf_Blight`).
+
+*Methodological Note on Evaluation Scope:* As explicitly articulated in Section III-C of the manuscript, the Zenodo growth chamber dataset comprises a single drought sequence. To avoid visual self-similarity leakage, an 80/10/10 non-overlapping contiguous temporal block split is enforced. All vision results are reported strictly as a **controlled benchmark performance under source-dependent evaluation**, rather than unconstrained open-field multi-site generalization.
+
+---
+
+## 📄 Manuscript & Documentation
+
+* **[IEEE_Crop_Stress_Paper.pdf](IEEE_Crop_Stress_Paper.pdf)** — The complete 8-page IEEE conference manuscript formatted in strict IEEE two-column specification.
+* **[DATASET_LINKS.md](DATASET_LINKS.md)** — Detailed access links, DOI references, and download provenance for all training datasets.
+
+---
+
+## 📜 Citation
+
+If you utilize this framework, codebase, or methodology in your research, please cite our paper:
+
+```bibtex
+@inproceedings{teja2026simulation,
+  title={A Simulation-Based Sensor Reliability-Aware Edge-Intelligence Framework for Crop Water-Stress Detection and Closed-Loop Irrigation},
+  author={Teja, K B Charan and Kartheek, Turaga Krishna and Dhatrish, V and Raghavan N, Vijaya and Saranya, S N and Madhumala, R B},
+  booktitle={IEEE Conference Proceedings},
+  year={2026}
+}
 ```
 
 ---
 
-## 🔬 Dataset Provenance & Citations
+## ⚖️ License
 
-1. **Maize Drought Stress Dataset**
-   * Source: NC State University Research Group
-   * DOI: [10.5281/zenodo.10991581](https://doi.org/10.5281/zenodo.10991581)
-   * License: CC-BY 4.0
-   * Usage: Continuous timelapse frames from *Zea mays* growth chamber under progressive water withholding.
-
-2. **PlantVillage Maize Disease Dataset**
-   * Source: Hughes & Salathé (Penn State University)
-   * DOI: [10.48550/arXiv.1511.08060](https://doi.org/10.48550/arXiv.1511.08060)
-   * License: Open Access
-   * Usage: Verified photographic maize reference controls (`Corn___healthy`, `Corn___Common_rust`, `Corn___Northern_Leaf_Blight`).
-
-*For full citation texts and raw download instructions, see [DATASET_LINKS.md](DATASET_LINKS.md).*
-
----
-
-## 📄 Publications & Documentation
-
-* **[IEEE_Crop_Stress_Paper.pdf](IEEE_Crop_Stress_Paper.pdf)** — Full 8-page two-column IEEE conference paper including mathematical formulation, Algorithm 1, fault detection proofs, and component ablation study.
-* **[Project_Explanation_and_Viva_Guide.pdf](Project_Explanation_and_Viva_Guide.pdf)** — 4-page guide summarizing the 2-minute elevator pitch, system architecture, key viva defense questions, and metric cheat-sheet.
-
----
-
-## 📜 License
-
-This project is released under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE).

@@ -1,11 +1,13 @@
 """
 Package the irrigation_sim project into two distribution ZIP archives:
 1. irrigation_sim_project_complete.zip (< 60 MB):
-   Contains all code, paper, PDF guides, outputs, models, AND the processed 3,600 images + groups.csv + manifest.
-   Excludes the 2 GB raw download archives (data/raw/).
+   Contains all codebase, IEEE paper manuscript, evaluation outputs, models,
+   and the processed 3,600 photographic maize dataset (groups.csv + manifest.csv).
+   Excludes raw downloads (data/raw/).
 2. irrigation_sim_without_dataset.zip (< 10 MB):
-   Contains all code, paper, PDF guides, outputs, models, DATASET_LINKS.md.
-   Excludes data/raw/ and all processed images.
+   Contains all codebase, IEEE paper manuscript, evaluation outputs, models,
+   and dataset provenance documentation (DATASET_LINKS.md).
+   Excludes image data to permit lightweight distribution.
 """
 from pathlib import Path
 import zipfile

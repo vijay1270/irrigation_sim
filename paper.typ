@@ -35,28 +35,34 @@
 
 // Title and Authors block (spanning full width)
 #align(center)[
-  #v(0.08in)
-  #text(size: 17pt, weight: "bold")[
-    Sensor Reliability-Aware Edge Intelligence for Autonomous Crop Stress Detection and Closed-Loop Irrigation
+  #v(0.06in)
+  #text(size: 16pt, weight: "bold")[
+    A Simulation-Based Sensor Reliability-Aware Edge-Intelligence Framework for Crop Water-Stress Detection and Closed-Loop Irrigation
   ]
-  #v(1.0em)
+  #v(0.7em)
 
   #grid(
     columns: (1fr,),
-    gutter: 0.8em,
+    gutter: 0.5em,
     [
-      #text(size: 10.5pt, weight: "bold")[
-        K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N, Saranya S N, Madhumala R B
+      #text(size: 10pt, weight: "bold")[
+        K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N\*, Saranya S N, Madhumala R B
       ] \
-      #v(0.25em)
-      #text(size: 9pt, style: "italic")[
+      #v(0.2em)
+      #text(size: 8.8pt, style: "italic")[
         Dept. of CSE (IoT, Cybersecurity incl. Blockchain) \
         Dayananda Sagar Academy of Technology and Management \
         Bengaluru, India
-      ]
+      ] \
+      #v(0.15em)
+      #text(size: 7.8pt)[
+        charantejakb\@gmail.com, turagakrishnakartheek\@gmail.com, dhatrishvemullapally\@gmail.com, vijayraghavan2018\@gmail.com, saranya-csicb\@dsatm.edu.in, madhumala-cse\@dsatm.edu.in
+      ] \
+      #v(0.1em)
+      #text(size: 8pt, style: "italic")[\*Corresponding author: Vijaya Raghavan N]
     ]
   )
-  #v(0.85em)
+  #v(0.6em)
 ]
 
 // Abstract and Index Terms box
