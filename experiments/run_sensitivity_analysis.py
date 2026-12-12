@@ -301,7 +301,7 @@ def plot_sensitivity(fusion_df, det_df, soil_df):
 
     fig.tight_layout()
     out_png = OUT_DIR / "fig_sensitivity_analysis.png"
-    fig.savefig(out_png, dpi=180)
+    fig.savefig(out_png, dpi=300)
     plt.close(fig)
     print(f"Saved {out_png}")
 

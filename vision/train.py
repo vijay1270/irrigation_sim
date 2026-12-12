@@ -190,7 +190,7 @@ def evaluate_and_report(model, X_test, y_test, out_dir="outputs", device="cpu"):
                     color="white" if cm[i, j] > cm.max() / 2 else "black", fontsize=9)
     fig.colorbar(im, ax=ax, fraction=0.046)
     fig.tight_layout()
-    fig.savefig(os.path.join(out_dir, "fig5_confusion_matrix.png"), dpi=180)
+    fig.savefig(os.path.join(out_dir, "fig5_confusion_matrix.png"), dpi=300)
     plt.close(fig)
     return res["accuracy"], res["cm"], res["table"], res["probs"], res["y_pred"]
 
@@ -204,4 +204,4 @@ def plot_training_curves(history_df, out_dir="outputs"):
     axes[1].plot(history_df["epoch"], history_df["train_loss"], label="Train")
     axes[1].plot(history_df["epoch"], history_df["val_loss"], label="Validation")
     axes[1].set_xlabel("Epoch"); axes[1].set_ylabel("Loss"); axes[1].legend(); axes[1].set_title("Loss")
-    fig.tight_layout(); fig.savefig(os.path.join(out_dir, "fig4_training_curves.png"), dpi=180); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(out_dir, "fig4_training_curves.png"), dpi=300); plt.close(fig)

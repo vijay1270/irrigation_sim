@@ -79,7 +79,7 @@ All empirical results reported in the manuscript are fully reproducible from the
 | | Calibration Error (ECE) | **2.8% (raw / safe $T \ge 1.0$)** | Unconstrained $T=0.623$ shifts ECE to 6.4% |
 | **Sensor Fault Diagnosis** | Gradual Drift Detection | **F1 = 0.79 $\pm$ 0.13** | Latency: 7.34 $\pm$ 3.01 h across 200 trials (Table III) |
 | | Stuck-at / Complete Failure | **F1 = 0.82 / 0.97** | Latencies: 2.84 h / 0.42 h (200 trials) |
-| **Virtual Self-Correction**| Tracking RMSE Reduction | **10.18% $\to$ 0.48% VWC** | **95.3% error reduction** under 0.15%/h drift (Fig. 2) |
+| **Virtual Self-Correction**| Tracking RMSE Reduction | **10.18% $\to$ 0.66% VWC** | **93.5% error reduction** under 0.15%/h drift (Fig. 2) |
 | **Closed-Loop Actuation** | Water Consumption Savings | **20.7% reduction** | 11.56 vs. 14.58 L/m²/wk vs. fixed timer ($p < 0.001$) |
 | | Stress Under Sustained Stuck-High | **0.0% vs. 25.5%** | Naive starved crops 25.5% of time; proposed: 0.0% |
 | **vs. Sensor + Vision** | 50% Visual FP Rejection | **14.50 vs. 71.24 L/m²/wk** | **79.6% water waste avoided** ($p < 0.001$, Table VII) |

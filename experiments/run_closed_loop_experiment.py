@@ -385,7 +385,7 @@ def run_main_comparison(seeds=range(20), duration_weeks=4):
     ax.bar(x + width/2, agg["stress_hours_pct_mean"], width, label="Stress time (%)")
     ax.set_xticks(x); ax.set_xticklabels(agg["controller"], rotation=18, ha="right")
     ax.set_title("Closed-loop water-efficiency and crop-safety trade-off")
-    ax.legend(); fig.tight_layout(); fig.savefig(OUT_DIR / "fig6_water_comparison.png", dpi=180); plt.close(fig)
+    ax.legend(); fig.tight_layout(); fig.savefig(OUT_DIR / "fig6_water_comparison.png", dpi=300); plt.close(fig)
     return agg, records
 
 
@@ -442,7 +442,7 @@ def run_ablation(seeds=range(15), duration_weeks=4):
     x = np.arange(len(agg)); ax.bar(x, agg["stress_hours_mean"])
     ax.set_xticks(x); ax.set_xticklabels(agg["variant"], rotation=15, ha="right")
     ax.set_ylabel("Stress time (%)"); ax.set_title("Ablation: contribution of vision and reliability")
-    fig.tight_layout(); fig.savefig(OUT_DIR / "fig8_ablation.png", dpi=180); plt.close(fig)
+    fig.tight_layout(); fig.savefig(OUT_DIR / "fig8_ablation.png", dpi=300); plt.close(fig)
     return agg
 
 
@@ -542,7 +542,7 @@ def run_fault_severity(seeds=range(10), duration_weeks=2):
     for i in range(pivot.shape[0]):
         for j in range(pivot.shape[1]): ax.text(j, i, f"{pivot.iloc[i,j]:.0f}%", ha="center", va="center")
     fig.colorbar(im, ax=ax, label="Detected fault samples (%)"); fig.tight_layout()
-    fig.savefig(OUT_DIR / "fig9_fault_severity_heatmap.png", dpi=180); plt.close(fig)
+    fig.savefig(OUT_DIR / "fig9_fault_severity_heatmap.png", dpi=300); plt.close(fig)
     return df
 
 
@@ -564,7 +564,7 @@ def run_faulted_demo(seed=42, duration_hours=140):
     onset = r_prop["fault_onset"]; ax.axvline(onset, linestyle=":", label="Fault onset")
     ax.set_xlabel("Time (hours)"); ax.set_ylabel("Soil moisture (% VWC)")
     ax.set_title("Closed-loop response to a stuck-at-high moisture-sensor fault")
-    ax.legend(); fig.tight_layout(); fig.savefig(OUT_DIR / "fig7_faulted_scenario.png", dpi=180); plt.close(fig)
+    ax.legend(); fig.tight_layout(); fig.savefig(OUT_DIR / "fig7_faulted_scenario.png", dpi=300); plt.close(fig)
     summary = {
         "fault_type": "stuck_at_high", "fault_onset_h": onset,
         "naive_min_moisture": r_naive["min_moisture"],

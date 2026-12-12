@@ -163,7 +163,7 @@ def _generate_from_summary():
                  "Maize three-class temporal sequence benchmark", fontsize=9)
     fig.tight_layout()
     out = str(OUT_DIR / "fig_reliability_diagram.png")
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved (summary-derived) reliability diagram: {out}")
     return out
@@ -208,7 +208,7 @@ def _generate_from_predictions(labels, probs_raw, probs_cal):
                  "Maize three-class temporal sequence benchmark", fontsize=9)
     fig.tight_layout()
     out = str(OUT_DIR / "fig_reliability_diagram.png")
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved (model-derived) reliability diagram: {out}")
     return out

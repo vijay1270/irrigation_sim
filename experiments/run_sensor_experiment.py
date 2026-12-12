@@ -85,7 +85,7 @@ def run_drift_calibration_scenario(seed=1):
     ax.set_title("Simulated 96h soil-moisture trace, gradual drift fault")
     ax.legend(fontsize=8, loc="upper right")
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT_DIR, "fig2_drift_calibration.png"), dpi=150)
+    fig.savefig(os.path.join(OUT_DIR, "fig2_drift_calibration.png"), dpi=300)
     plt.close(fig)
 
     return dict(detection_latency_hours=detection_latency_hours,
@@ -236,7 +236,7 @@ def run_fault_detection_trials(n_trials=200):
     ax.set_title(f"Fault-detection performance across {n_trials} randomized trials/type")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT_DIR, "fig3_fault_detection_scores.png"), dpi=150)
+    fig.savefig(os.path.join(OUT_DIR, "fig3_fault_detection_scores.png"), dpi=300)
     plt.close(fig)
 
     return table, ci_table
