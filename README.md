@@ -5,9 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![IEEE Paper](https://img.shields.io/badge/Paper-IEEE%20Format-brightgreen.svg)](IEEE_Crop_Stress_Paper.pdf)
 
-> **Authors:** K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N\*, Saranya S N, Madhumala R B  
+> **Authors:** Saranya S N, Poli Reddy Basani, K B Charan Teja, Turaga Krishna Kartheek, V Dhatrish, Vijaya Raghavan N\*  
 > **Affiliation:** Department of Computer Science and Engineering (IoT, Cybersecurity incl. Blockchain), Dayananda Sagar Academy of Technology and Management, Bengaluru, India  
-> **Contact:** charantejakb@gmail.com, turagakrishnakartheek@gmail.com, dhatrishvemullapally@gmail.com, vijayraghavan2018@gmail.com, saranya-csicb@dsatm.edu.in, madhumala-cse@dsatm.edu.in  
+> **Contact:** saranya-csicb@dsatm.edu.in, basanir999@gmail.com, charantejakb@gmail.com, turagakrishnakartheek@gmail.com, dhatrishvemullapally@gmail.com, vijayraghavan2018@gmail.com  
 > **\*Corresponding Author:** Vijaya Raghavan N (vijayraghavan2018@gmail.com)
 
 ---
@@ -17,9 +17,9 @@
 Precision agriculture increasingly relies on Internet of Things (IoT) sensor networks to optimize irrigation scheduling. However, low-cost field instrumentation is inherently susceptible to hardware degradation: capacitive soil-moisture probes suffer electrochemical drift, electrical conductivity (EC) sensors foul with biofilm, and analog front-ends experience intermittent spike and stuck-at faults. Conventional controllers naively trust every incoming measurement and depend on continuous cloud connectivity, exposing closed-loop hydraulic actuation to catastrophic over- or under-irrigation when transducers degrade.
 
 This repository provides the complete, open-source implementation of a **fully offline, sensor-reliability-aware edge-intelligence framework** that integrates:
-1. **Statistical Sensor Health Monitoring & Self-Calibration:** Autonomous detection of 5 physical fault modes across 6 experimental conditions, coupled with a causal ridge-regression virtual state observer that reconstructs true moisture states and freezes healthy history buffers upon fault declaration to prevent telemetry corruption.
-2. **On-Device TinyML Visual Stress Classification:** An edge-targeted depthwise-separable convolutional neural network (40,771 parameters, 67.0 KB static INT8) classifying crop water stress from photographic maize (*Zea mays*) imagery, post-hoc calibrated via temperature scaling ($T = 0.623$).
-3. **Reliability-Weighted Multimodal Closed-Loop Control (Algorithm 1):** Dynamic fusion of sensor credibility weights, calibrated visual posteriors, and EC salinity penalties governing solenoid actuation under an explicit FAO-56 dual crop-coefficient soil-water balance model.
+1. **Statistical Sensor Health Monitoring & Self-Calibration:** Autonomous detection of 5 physical fault modes across 6 experimental conditions, coupled with immediate pre-flag anomaly gating (`instantaneous_bad`) and a causal virtual state observer that prevents telemetry contamination.
+2. **On-Device TinyML Visual Stress Classification:** An edge-targeted depthwise-separable convolutional neural network (40,771 parameters, 67.0 KB static INT8) classifying crop water stress from photographic maize (*Zea mays*) imagery, with an overconfidence-safe calibration guard ($T \ge 1.0$) and zero-shot OOD evaluation on 513 unseen *Cercospora* Gray Leaf Spot images.
+3. **False-Alarm-Safe Reliability-Modulated Closed-Loop Control (Algorithm 1):** Dynamic fusion using $\beta(w_t) = \beta_0 + \beta_u(1 - w_t)$ ($\beta_0 = 0.16 < \theta_{\text{on}} = 0.20$) and crop-safety-tapered EC salinity penalties governing solenoid actuation under an explicit FAO-56 dual crop-coefficient soil-water balance model.
 
 ---
 
@@ -49,17 +49,18 @@ The architecture is organized into three functional layers executed entirely off
 │  [B. TinyML Crop Stress Visual Classifier] (vision/)                                  │
 │    • Depthwise-Separable CNN (40,771 params, 3.23M MACs, 67.0 KB static INT8)         │
 │    • Classes: Healthy, Water-Stressed, Selected Biotic Foliar Stress                  │
-│    • Validation Temperature Scaling Calibration (T = 0.623)                           │
+│    • Validation Temperature Scaling Guard (T >= 1.0 preserves ECE 2.8%)                │
 └──────────────────────────────────────────┬────────────────────────────────────────────┘
                                            │
                                            ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
 │ LAYER 3: MULTIMODAL FUSION & CLOSED-LOOP ACTUATION ENGINE (fusion/)                   │
 │                                                                                       │
-│  [Algorithm 1: Reliability-Aware Multimodal Irrigation Control]                       │
+│  [Algorithm 1: Reliability-Modulated Multimodal Irrigation Control]                   │
 │    • Fused Moisture Metric: M_t = ∑(w_i · ŝ_i) / ∑(w_i)                               │
-│    • Multimodal Evidence:   E_t = clip(α·ΔM_norm + β·P(WaterStress|x) - γ·EC_pen,0,1) │
-│    • Actuation Decision:    IF E_t > θ_on (0.18) AND Cooldown Elapsed (4.0 h)         │
+│    • Multimodal Evidence:   E_t = clip(α·ΔM_norm + β(w_t)·P(WS|x) - γ(M_t)·EC_pen,0,1)│
+│    • False-Alarm Guarantee: β_0 = 0.16 < θ_on = 0.20 (immune when w_t=1 & M_t>=M_tgt) │
+│    • Actuation Decision:    IF E_t > θ_on (0.20) AND Cooldown Elapsed (4.0 h)         │
 │                             THEN Actuate Valve for d_t = f(E_t) [5–15 min]            │
 │                             ELSE Hold Valve CLOSED                                    │
 └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -74,20 +75,17 @@ All empirical results reported in the manuscript are fully reproducible from the
 | Experimental Dimension | Evaluated Metric | Quantitative Result | Methodological Benchmark / Context |
 |---|---|---|---|
 | **Vision Classification** | Test Accuracy (5-seed mean) | **82.9% $\pm$ 0.4%** | Sequence-held-out temporal block split (Table IV) |
-| | Water-Stress Recall | **100.0% (120/120)** | Zero false negatives for foliar wilt symptoms |
-| | Fungal Biotic Stress F1 | **99.6%** | Disentangles biotic lesions from drought curling |
-| | Calibration Error (ECE) | **2.8% (raw) / 6.4% (cal.)** | Validation temperature scaling ($T = 0.623$) |
+| | Unseen OOD Biotic Recall | **99.8% (512/513)** | Zero-shot Gray Leaf Spot; 0.0% water-stress FP |
+| | Calibration Error (ECE) | **2.8% (raw / safe $T \ge 1.0$)** | Unconstrained $T=0.623$ shifts ECE to 6.4% |
 | **Sensor Fault Diagnosis** | Gradual Drift Detection | **F1 = 0.79 $\pm$ 0.13** | Latency: 7.34 $\pm$ 3.01 h across 200 trials (Table III) |
-| | Stuck-at Value Detection | **F1 = 0.82 $\pm$ 0.05** | Latency: 2.83 $\pm$ 0.10 h (200 trials) |
-| | Complete Failure Detection | **F1 = 0.97 $\pm$ 0.01** | Latency: 0.42 $\pm$ 0.00 h (200 trials) |
+| | Stuck-at / Complete Failure | **F1 = 0.82 / 0.97** | Latencies: 2.84 h / 0.42 h (200 trials) |
 | **Virtual Self-Correction**| Tracking RMSE Reduction | **10.18% $\to$ 0.48% VWC** | **95.3% error reduction** under 0.15%/h drift (Fig. 2) |
-| **Closed-Loop Actuation** | Water Consumption Savings | **16.8% reduction** | 12.13 vs. 14.58 L/m²/wk vs. fixed timer ($p < 0.001$) |
-| | Stress Hours Under Stuck Fault | **0.0% vs. 23.9%** | Proposed: 0% stress; Naive baseline: 23.9% stress |
-| | Wilcoxon Paired Comparison | **$p = 0.024$ (water), $p = 0.043$ (stress)** | Significant improvement over Fault-aware-only (Table VI) |
-| **Component Ablation** | Multi-Fault Ablation Rotation | **15 seeds $\times$ 4 fault types** | Stuck-at-high, drift, noise, spike rotated (Table VII) |
-| | Handover Risk Isolation | **3.99% $\pm$ 6.40% stress** | +Reliability alone introduces transient handover dips |
-| | Multimodal Safeguard Proof | **0.00% $\pm$ 0.00% stress** | Multimodal fusion eliminates handover stress completely |
-| **Undetected Drift Sweep**| Vision-Exclusive Triggers | **54.5% of pulses from vision** | Under 0.15%/h drift when sensor fault is missed (Sec. V-A) |
+| **Closed-Loop Actuation** | Water Consumption Savings | **20.7% reduction** | 11.56 vs. 14.58 L/m²/wk vs. fixed timer ($p < 0.001$) |
+| | Stress Under Sustained Stuck-High | **0.0% vs. 25.5%** | Naive starved crops 25.5% of time; proposed: 0.0% |
+| **vs. Sensor + Vision** | 50% Visual FP Rejection | **14.50 vs. 71.24 L/m²/wk** | **79.6% water waste avoided** ($p < 0.001$, Table VII) |
+| | Stuck-at-Low Protection | **11.51 vs. 16.65 L/m²/wk** | **30.9% water waste avoided** ($p < 0.001$, Table VII) |
+| | Camera Blackout Resilience | **0.00% vs. 5.02% stress** | Virtual observer prevents wilting ($p < 0.001$, Table VII) |
+| **Multi-Soil Simulation** | Temperate & Hot/Arid Sweeps | **0.0% stress across all soils** | Fixed timer incurs 37.8%–66.6% Hot/Arid stress |
 | **TinyML Edge Profiling** | Static INT8 Model Size | **67.0 KB** | 59.5% storage reduction from 165.3 KB FP32 (Table V) |
 | | Peak SRAM Working Buffer | **147.5 KB** | Sized for ping-pong execution on $<512$ KB MCUs |
 | | Host CPU Inference Latency | **1.88 ms** (INT8) | Estimated $<180$ ms on 240-MHz Xtensa LX7 core |
@@ -108,9 +106,11 @@ All empirical results reported in the manuscript are fully reproducible from the
 ├── experiments/
 │   ├── run_sensor_experiment.py     # 200-trial fault detection benchmarks (Table III)
 │   ├── run_vision_experiment.py     # 5-seed CNN training, calibration & INT8 export (Tables IV, V)
-│   ├── plot_reliability_diagram.py  # Calibration curves & ECE reliability diagram (Fig. reliability)
-│   ├── run_closed_loop_experiment.py# Multi-week closed-loop simulation, sweeps & ablation (Tables VI–VIII)
+│   ├── run_vision_diagnostics.py    # Per-class ECE, group breakdown & OOD Gray Leaf Spot check
+│   ├── plot_reliability_diagram.py  # Calibration curves & ECE reliability diagram (Fig. 5)
+│   ├── run_closed_loop_experiment.py# Multi-week closed-loop simulation, ablations & Sensor+Vision tests
 │   ├── compute_paired_stats.py      # Wilcoxon signed-rank paired significance tests (Table VI)
+│   ├── run_sensitivity_analysis.py  # Fusion/detector sensitivity & multi-soil/climate sweeps (Fig. 9)
 │   └── run_estimator_experiment.py  # Causal virtual observer model benchmarks
 ├── fusion/
 │   ├── algorithm1.py                # Implementation of Algorithm 1: Multimodal Fusion Controller
@@ -256,7 +256,7 @@ python demo.py
 
 ## 📄 Manuscript & Documentation
 
-* **[IEEE_Crop_Stress_Paper.pdf](IEEE_Crop_Stress_Paper.pdf)** — The complete 8-page IEEE conference manuscript formatted in strict IEEE two-column specification.
+* **[IEEE_Crop_Stress_Paper.pdf](IEEE_Crop_Stress_Paper.pdf)** — The complete 7-page camera-ready IEEE conference manuscript formatted in strict IEEE two-column specification.
 * **[DATASET_LINKS.md](DATASET_LINKS.md)** — Detailed access links, DOI references, and download provenance for all training datasets.
 
 ---
@@ -266,11 +266,11 @@ python demo.py
 If you utilize this framework, codebase, or methodology in your research, please cite our paper:
 
 ```bibtex
-@inproceedings{teja2026simulation,
+@inproceedings{saranya2027simulation,
   title={A Simulation-Based Sensor Reliability-Aware Edge-Intelligence Framework for Crop Water-Stress Detection and Closed-Loop Irrigation},
-  author={Teja, K B Charan and Kartheek, Turaga Krishna and Dhatrish, V and Raghavan N, Vijaya and Saranya, S N and Madhumala, R B},
-  booktitle={IEEE Conference Proceedings},
-  year={2026}
+  author={Saranya, S N and Basani, Poli Reddy and Teja, K B Charan and Kartheek, Turaga Krishna and Dhatrish, V and Raghavan N, Vijaya},
+  booktitle={IEEE International Conference on Intelligent and Innovative Technologies in Computing, Electrical and Electronics (IITCEE)},
+  year={2027}
 }
 ```
 

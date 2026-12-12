@@ -28,8 +28,12 @@ def main():
         vision = [ROOT / "experiments" / "run_vision_experiment.py", "--seeds", "0,1,2,3,4"]
         if args.allow_synthetic: vision += ["--allow-synthetic"]
         run(vision)
+        run([ROOT / "experiments" / "run_vision_diagnostics.py"])
+        run([ROOT / "experiments" / "plot_reliability_diagram.py"])
         run([ROOT / "experiments" / "run_estimator_experiment.py"])
         run([ROOT / "experiments" / "run_closed_loop_experiment.py", "--seeds", "20", "--ablation-seeds", "15", "--severity-seeds", "10"])
+        run([ROOT / "experiments" / "compute_paired_stats.py"])
+        run([ROOT / "experiments" / "run_sensitivity_analysis.py"])
     else:
         vision = [ROOT / "experiments" / "run_vision_experiment.py", "--seeds", "0"]
         if args.allow_synthetic: vision += ["--allow-synthetic"]

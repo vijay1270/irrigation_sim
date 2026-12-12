@@ -22,6 +22,9 @@ class OnlineSensorHealthMonitor:
         self.values = deque(maxlen=max(self.stuck_samples, self.persistence_samples, self.drift_samples) + 5)
         self.residuals = deque(maxlen=self.drift_samples + 5)
         self.bad_run = 0
+        x = np.arange(self.drift_samples, dtype=float)
+        self._x_centered = x - x.mean()
+        self._x_denom = float((self._x_centered ** 2).sum())
 
     def update(self, raw, virtual):
         value = float(raw) if np.isfinite(raw) else np.nan
@@ -45,9 +48,8 @@ class OnlineSensorHealthMonitor:
             r = np.r_[res, residual]
             if r.size >= self.drift_samples:
                 recent_r = r[-self.drift_samples:]
-                x = np.arange(recent_r.size)
-                slope = float(np.polyfit(x, recent_r, 1)[0])
-                drift = slope > self.drift_slope_threshold and np.mean(recent_r[-4:]) > 0.20
+                slope = float(np.dot(self._x_centered, recent_r - recent_r.mean()) / self._x_denom)
+                drift = slope > self.drift_slope_threshold and float(np.mean(recent_r[-4:])) > 0.20
                 elevated_noise = float(np.std(recent_r)) > self.residual_noise_threshold
         model_bad = np.isfinite(residual) and abs(residual) > self.residual_threshold
         instantaneous_bad = missing or model_bad or stuck or spike or drift or elevated_noise
@@ -58,6 +60,7 @@ class OnlineSensorHealthMonitor:
         if np.isfinite(residual):
             self.residuals.append(residual)
         return bool(fault), float(residual) if np.isfinite(residual) else np.nan, {
+            "instantaneous_bad": bool(instantaneous_bad),
             "missing": bool(missing), "residual_bad": bool(model_bad),
             "stuck": bool(stuck), "spike": bool(spike), "drift": bool(drift),
             "elevated_noise": bool(elevated_noise), "fault": bool(fault)

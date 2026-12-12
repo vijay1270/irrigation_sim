@@ -24,6 +24,6 @@ if __name__ == "__main__":
     print("Generated Publication Figure:  outputs/fig7_faulted_scenario.png")
     print("Scenario Metrics Summary:      outputs/demo_fault_summary.json")
     print("\nBenchmark Finding: Under a stuck-at-high fault, conventional threshold control")
-    print("falsely perceives adequate moisture and withholds irrigation, inducing 23.9% stress.")
+    print(f"falsely perceives adequate moisture and withholds irrigation, inducing {result['naive_stress_hours_pct']:.1f}% stress.")
     print("The proposed reliability-aware controller isolates the faulty transducer via residual")
     print("monitoring, activates the causal virtual observer, and maintains 0.0% stress hours.")

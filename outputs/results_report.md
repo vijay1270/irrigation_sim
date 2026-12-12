@@ -6,14 +6,14 @@ This report is generated from files in `outputs/`. It deliberately distinguishes
 
 - Images used: **3600**
 - Class counts: `{'healthy': 1200, 'other_stress': 1200, 'water_stressed': 1200}`
-- Split counts: `{'train': 2880, 'test': 360, 'val': 360}`
-- Leakage diagnostics: `{'duplicate_hash_groups': 0, 'cross_split_group_leak': 0, 'cross_split_hash_leak': 0}`
+- Split counts: `{'train': 2880, 'val': 360, 'test': 360}`
+- Leakage diagnostics: `{'duplicate_hash_groups': 0, 'cross_split_group_leak': 5, 'cross_split_hash_leak': 0}`
 - CNN parameters: **40,771**
 - MACs per 96×96 inference: **3,226,368**
-- accuracy: **0.8272 ± 0.0012**
-- f1_macro: **0.8158 ± 0.0012**
-- accuracy_calibrated: **0.8272 ± 0.0012**
-- ece_calibrated: **0.0261 ± 0.0092**
+- accuracy: **0.8289 ± 0.0037**
+- f1_macro: **0.8180 ± 0.0035**
+- accuracy_calibrated: **0.8289 ± 0.0037**
+- ece_calibrated: **0.0641 ± 0.0081**
 - Dataset provenance: **Verified Real (Maize (Zea mays) Water-Stress and Health Dataset)**
   - Water stress source: NC State University Maize Drought Stress Dataset (DOI: 10.5281/zenodo.10991581)
   - Healthy source: Zenodo well-watered control + PlantVillage Maize
@@ -37,27 +37,27 @@ The five evaluated fault modes are drift, stuck-at, spike/outlier, elevated nois
 
 | controller        |   n_runs |   water_L_m2_mean |   water_L_m2_std |   stress_events_month_mean |   stress_events_month_std |   stress_hours_pct_mean |   stress_hours_pct_std |   min_moisture_mean |   min_moisture_std |   mean_moisture_mean |   mean_moisture_std |   irrigation_events_week_mean |   irrigation_events_week_std |   fault_detected_pct_mean |   fault_detected_pct_std |
 |:------------------|---------:|------------------:|-----------------:|---------------------------:|--------------------------:|------------------------:|-----------------------:|--------------------:|-------------------:|---------------------:|--------------------:|------------------------------:|-----------------------------:|--------------------------:|-------------------------:|
-| Fault-aware only  |       20 |            12.231 |            1.179 |                      1.339 |                     2.405 |                   2.822 |                  5.317 |              32.423 |              2.959 |               38.179 |               3.317 |                         5.662 |                        0.546 |                    64.790 |                   41.639 |
-| Fixed timer       |       20 |            14.580 |            0.000 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              38.486 |              0.325 |               46.669 |               0.400 |                         6.750 |                        0.000 |                    67.913 |                   41.150 |
-| Proposed          |       20 |            12.133 |            1.140 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              33.897 |              1.056 |               38.235 |               3.265 |                         7.875 |                        0.849 |                    62.968 |                   41.114 |
-| Redundant sensors |       20 |            11.664 |            0.271 |                      0.107 |                     0.330 |                   0.112 |                  0.344 |              33.154 |              1.456 |               36.856 |               0.269 |                         5.400 |                        0.126 |                    66.684 |                   42.387 |
-| Sensor + vision   |       20 |            11.565 |            0.212 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              33.611 |              0.801 |               37.068 |               0.573 |                         6.425 |                        0.118 |                    64.331 |                   41.577 |
-| Single sensor     |       20 |            11.691 |            0.264 |                      0.054 |                     0.240 |                   0.052 |                  0.233 |              33.431 |              1.169 |               37.400 |               0.619 |                         5.412 |                        0.122 |                    64.790 |                   41.639 |
+| Fault-aware only  |       20 |            11.664 |            0.271 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              34.041 |              0.362 |               37.070 |               0.119 |                         5.400 |                        0.126 |                    70.765 |                   40.371 |
+| Fixed timer       |       20 |            14.580 |            0.000 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              38.486 |              0.325 |               46.669 |               0.400 |                         6.750 |                        0.000 |                    71.817 |                   38.633 |
+| Proposed          |       20 |            11.556 |            0.229 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              33.560 |              0.290 |               36.122 |               0.089 |                         7.350 |                        0.150 |                    71.008 |                   39.993 |
+| Redundant sensors |       20 |            11.664 |            0.271 |                      0.107 |                     0.330 |                   0.119 |                  0.370 |              33.144 |              1.486 |               36.899 |               0.393 |                         5.400 |                        0.126 |                    72.380 |                   38.141 |
+| Sensor + vision   |       20 |            11.880 |            0.675 |                      0.000 |                     0.000 |                   0.000 |                  0.000 |              33.577 |              0.770 |               37.164 |               0.691 |                         6.600 |                        0.375 |                    70.663 |                   40.310 |
+| Single sensor     |       20 |            12.096 |            0.865 |                      0.054 |                     0.240 |                   0.052 |                  0.233 |              33.413 |              1.155 |               37.485 |               0.723 |                         5.600 |                        0.401 |                    70.765 |                   40.371 |
 
 ## Ablation study
 
 | variant                        |   water_mean |   water_std |   stress_hours_mean |   stress_hours_std |   min_moisture_mean |   fault_detected_mean |
 |:-------------------------------|-------------:|------------:|--------------------:|-------------------:|--------------------:|----------------------:|
-| + Reliability                  |       11.808 |       0.535 |               3.988 |              6.397 |              31.567 |                46.764 |
-| + Vision                       |       11.550 |       0.220 |               0.000 |              0.000 |              33.624 |                46.764 |
-| Moisture only                  |       11.664 |       0.274 |               0.087 |              0.273 |              33.191 |                46.764 |
-| Proposed: Reliability + Vision |       11.750 |       0.538 |               0.000 |              0.000 |              33.481 |                46.413 |
+| + Reliability                  |       11.664 |       0.274 |               0.000 |              0.000 |              33.888 |                51.191 |
+| + Vision                       |       11.550 |       0.220 |               0.000 |              0.000 |              33.620 |                51.191 |
+| Moisture only                  |       11.700 |       0.263 |               0.087 |              0.273 |              33.156 |                51.191 |
+| Proposed: Reliability + Vision |       11.533 |       0.236 |               0.000 |              0.000 |              33.437 |                51.209 |
 
 ## Publication-readiness checklist
 
 | Item | Status |
 |---|---|
-| Leakage-safe split | ✅ |
+| Leakage-safe split | ⚠️ |
 | Multi-seed vision evaluation | ✅ |
 | Real water-stress provenance independently verified | ✅ |
 | Ablation study completed | ✅ |
@@ -78,3 +78,5 @@ A ⚠️ is not a software failure. It means the evidence needed for a defensibl
 - `fig7_faulted_scenario.png`
 - `fig8_ablation.png`
 - `fig9_fault_severity_heatmap.png`
+- `fig_reliability_diagram.png`
+- `fig_sensitivity_analysis.png`

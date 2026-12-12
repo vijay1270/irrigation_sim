@@ -3,20 +3,20 @@
     "severity": 1.0,
     "drift_rate_pct_h": 0.05,
     "n_seeds": 20,
-    "n_drift_undetected": 20,
-    "total_triggers_in_missed_windows": 21,
-    "vision_trigger_fraction_mean": 0.0,
-    "vision_trigger_fraction_std": 0.0,
+    "n_drift_undetected": 6,
+    "total_triggers_in_missed_windows": 6,
+    "vision_trigger_fraction_mean": 0.125,
+    "vision_trigger_fraction_std": 0.25,
     "stress_hours_pct_mean": 0.0
   },
   "sev_3.0": {
     "severity": 3.0,
     "drift_rate_pct_h": 0.15000000000000002,
     "n_seeds": 20,
-    "n_drift_undetected": 19,
-    "total_triggers_in_missed_windows": 13,
-    "vision_trigger_fraction_mean": 0.5454545454545454,
-    "vision_trigger_fraction_std": 0.47193990372426947,
+    "n_drift_undetected": 0,
+    "total_triggers_in_missed_windows": 0,
+    "vision_trigger_fraction_mean": null,
+    "vision_trigger_fraction_std": null,
     "stress_hours_pct_mean": 0.0
   }
 }

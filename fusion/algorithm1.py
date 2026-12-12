@@ -1,10 +1,16 @@
 """Reliability-aware multimodal irrigation controller.
 
 The controller separates four concerns:
-1) sensor health -> reliability/confidence,
+1) sensor health -> reliability/confidence weight w_t in [0.05, 1.0],
 2) virtual sensing when a measurement is unreliable,
-3) multimodal crop-stress evidence,
-4) hysteresis/cooldown to prevent rapid actuator cycling.
+3) reliability-modulated multimodal crop-stress evidence E_t,
+4) hysteresis/cooldown and salinity safety tapering.
+
+Eq. (8) guarantees strict false-alarm immunity when the sensor is healthy
+(w_moist = 1.0) and soil moisture is adequate (Delta M_norm = 0), because
+beta_0 = 0.16 < theta_on = 0.20. When sensor credibility drops (w_moist < 1.0),
+beta(w_t) = beta_0 + beta_u * (1 - w_moist) rises smoothly to 0.483 so vision
+bridges fault-handover and missed-drift windows.
 
 Parameters are simulation defaults and are reported as such. They are not
 presented as field-calibrated constants.
@@ -30,6 +36,12 @@ def ec_penalty(ec_value, ec_safe_threshold=1.8, ec_crit_threshold=3.0, scale=1.0
     return max(0.0, (float(ec_value) - ec_safe_threshold)) * scale
 
 
+def salinity_safety_scale(moisture_vwc: float, floor_vwc: float = 32.5,
+                          taper_width: float = 4.0) -> float:
+    """Attenuate salinity deferral near physiological stress so EC never induces wilting."""
+    return float(min(1.0, max(0.0, (float(moisture_vwc) - floor_vwc) / max(taper_width, 1e-6))))
+
+
 def f_duration(E_t, base_minutes=5.0, gain_minutes=18.0, max_minutes=15.0):
     """Dynamic pulse duration f(E_t) in minutes per Eq. (9)."""
     return min(max_minutes, base_minutes + gain_minutes * max(float(E_t), 0.0))
@@ -37,10 +49,11 @@ def f_duration(E_t, base_minutes=5.0, gain_minutes=18.0, max_minutes=15.0):
 
 @dataclass
 class FusionParams:
-    alpha: float = 1.0
-    beta: float = 0.45
+    alpha: float = 1.00
+    beta_0: float = 0.16
+    beta_u: float = 0.34
     gamma: float = 0.30
-    theta_on: float = 0.18
+    theta_on: float = 0.20
     cooldown_hours: float = 4.0
     m_target: float = 42.0
     ec_safe_threshold: float = 1.8
@@ -62,11 +75,7 @@ class ReliabilityFusionController:
     def step(self, t_hour, raw_moisture, virtual_moisture, moisture_flag,
              raw_ec, virtual_ec, ec_flag, cnn_class, cnn_confidence,
              moisture_residual=None, p_water_stress: float | None = None):
-        """Execute one step of Reliability-Aware Fusion (Algorithm 1).
-        
-        Supports directly passing calibrated posterior probability p_water_stress
-        P(WaterStress | x_t) in [0, 1], or falling back to (cnn_class, cnn_confidence).
-        """
+        """Execute one step of Reliability-Aware Fusion (Algorithm 1)."""
         self.w["moisture"] = self._update_weight(self.w["moisture"], moisture_flag, moisture_residual)
         if moisture_flag:
             s_hat_m = float(virtual_moisture)
@@ -77,10 +86,9 @@ class ReliabilityFusionController:
         s_hat_ec = float(virtual_ec if ec_flag else raw_ec)
 
         # Eq. (7): Fused soil moisture estimate over moisture probe set.
-        # In single-probe deployment, simplified to physical clipping:
         M_t = float(min(55.0, max(10.0, s_hat_m)))
 
-        # Eq. (8): Vision evidence term - calibrated posterior or confidence * indicator
+        # Eq. (8): Calibrated visual posterior P(WaterStress | x_t)
         if p_water_stress is not None:
             vision_evidence = float(max(0.0, min(1.0, p_water_stress)))
         else:
@@ -88,13 +96,17 @@ class ReliabilityFusionController:
             vision_evidence = float(max(0.0, min(1.0, cnn_confidence))) * stress_indicator
 
         delta_m_norm = max(0.0, 1.0 - M_t / self.p.m_target)
-        ec_pen_norm = ec_penalty(s_hat_ec, self.p.ec_safe_threshold, self.p.ec_crit_threshold)
+        ec_pen_norm = (ec_penalty(s_hat_ec, self.p.ec_safe_threshold, self.p.ec_crit_threshold)
+                       * salinity_safety_scale(M_t))
+
+        # Reliability-modulated visual weighting: beta_0 < theta_on when w=1.0
+        beta_eff = self.p.beta_0 + self.p.beta_u * (1.0 - self.w["moisture"])
 
         # Eq. (8): Normalized evidence score E_t in [0, 1]
         E_t = (self.p.alpha * delta_m_norm
-               + self.p.beta * vision_evidence
+               + beta_eff * vision_evidence
                - self.p.gamma * ec_pen_norm)
-        E_t = float(min(1.5, max(-1.0, E_t)))
+        E_t = float(min(1.0, max(0.0, E_t)))
 
         since_last = t_hour - self.t_last_irrigation
         if E_t > self.p.theta_on and since_last >= self.p.cooldown_hours:
@@ -108,6 +120,7 @@ class ReliabilityFusionController:
         return {
             "t": float(t_hour), "u": u_t, "d": float(duration), "E": float(E_t),
             "M": float(M_t), "w_moisture": float(self.w["moisture"]),
-            "w_ec": float(self.w["ec"]), "s_hat_moisture": float(s_hat_m),
-            "s_hat_ec": float(s_hat_ec), "vision_evidence": float(vision_evidence),
+            "w_ec": float(self.w["ec"]), "beta_eff": float(beta_eff),
+            "s_hat_moisture": float(s_hat_m), "s_hat_ec": float(s_hat_ec),
+            "vision_evidence": float(vision_evidence),
         }

@@ -93,8 +93,8 @@ ax.text(4.3, 1.5, "Input: 96x96x3 (Zea mays)\nParams: 40,771 | MACs: 3.2M\nQuant
 v2 = patches.FancyBboxPatch((5.45, 0.8), 1.8, 1.55, boxstyle="round,pad=0.06",
                             facecolor='#FFFFFF', edgecolor=c_vision_border, linewidth=0.9)
 ax.add_patch(v2)
-ax.text(6.35, 2.15, "Temperature Scaling", ha='center', va='center', weight='bold', size=8, color='#7B341E')
-ax.text(6.35, 1.5, "Logit Calibration:\np_t = softmax(z_t / T)\nT = 0.843 (Validation)\nECE: 0.030 -> 0.026\nOutputs: Class c_t\n& Calibrated Conf. p_t", ha='center', va='center', size=7, color='#4A2010')
+ax.text(6.35, 2.15, "Calibration Guard", ha='center', va='center', weight='bold', size=8, color='#7B341E')
+ax.text(6.35, 1.5, "Logit Temperature Scaling:\np_t = softmax(z_t / T)\nSafe T >= 1.0 Guard (T=1.0)\nTest ECE: 0.028 | Brier: 0.232\nOutputs: Class c_t\n& Calibrated Posterior p_t", ha='center', va='center', size=6.8, color='#4A2010')
 
 # 3. RELIABILITY-AWARE FUSION & CLOSED LOOP LAYER
 r3 = patches.FancyBboxPatch((8.0, 0.4), 2.7, 5.4, boxstyle="round,pad=0.15",
@@ -106,7 +106,7 @@ f_engine = patches.FancyBboxPatch((8.15, 2.6), 2.4, 2.5, boxstyle="round,pad=0.0
                                  facecolor='#FFFFFF', edgecolor=c_fusion_border, linewidth=1.2)
 ax.add_patch(f_engine)
 ax.text(9.35, 4.85, "Multimodal Fusion Engine", ha='center', va='center', **font_sub, color='#044317')
-ax.text(9.35, 3.8, "1. Reliability-Weighted Moisture:\nM_t = sum(w_i * s_hat_i) / sum(w_i)\n\n2. Stress Evidence Metric:\nE_t = alpha*(1 - M_t/M_tgt)\n     + beta*p_t*1[c_t=ws]\n     - gamma*EC_penalty\n\n3. Safety Logic:\nTrigger if E_t > theta_on\nCooldown Timer Guard", ha='center', va='center', size=7.2, color='#134B24')
+ax.text(9.35, 3.8, "1. Reliability-Weighted Moisture:\nM_t = sum(w_i * s_hat_i) / sum(w_i)\n\n2. Reliability-Modulated Evidence:\nE_t = clip(alpha*(1 - M_t/M_tgt)\n     + beta(w_t)*P(WS|x_t)\n     - gamma*EC_pen_scaled, 0, 1)\n\n3. False-Alarm Safe Logic:\nbeta_0 (0.16) < theta_on (0.20)\nCooldown Timer Guard (4.0h)", ha='center', va='center', size=6.9, color='#134B24')
 
 # Actuator box
 act_box = patches.FancyBboxPatch((8.25, 0.7), 2.2, 1.4, boxstyle="round,pad=0.08",
