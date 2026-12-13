@@ -1,6 +1,6 @@
 {
   "dataset": {
-    "manifest": "C:\\ieee_paper\\irrigation_sim\\data\\processed\\manifest.csv",
+    "manifest": "data/processed/manifest.csv",
     "n_images": 3600,
     "class_counts": {
       "healthy": 1200,

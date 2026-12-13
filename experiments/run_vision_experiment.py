@@ -1,10 +1,10 @@
-"""IEEE-ready vision experiment.
+"""Image classification experiment.
 
 Default behaviour uses the user's real, locally supplied dataset. There is no
 implicit synthetic fallback. Use --allow-synthetic only for pipeline testing.
 
 Outputs:
-  manifest.csv (rich metadata + leakage-safe split)
+  manifest.csv (source metadata and fixed image split)
   training_history_seed*.csv
   vision_multiseed_metrics.csv
   vision_summary.json
@@ -102,7 +102,7 @@ def main(argv=None):
         raise RuntimeError(f"Dataset group leakage detected: {diagnostics}")
     if diagnostics["cross_split_group_leak"] and using_preassigned_splits:
         print(f"[INFO] cross_split_group_leak={diagnostics['cross_split_group_leak']} is expected: "
-              f"source groups are temporally sub-split across train/val/test (scientifically valid).")
+              f"all groups recur across partitions. Source generalization is untested.")
     print("Leakage diagnostics:", diagnostics)
     print(df.groupby(["class", "split"]).size().unstack(fill_value=0))
 
@@ -172,11 +172,15 @@ def main(argv=None):
     cpu_fp32 = benchmark_cpu(seed0_model.cpu(), repeats=50, warmup=10)
     cpu_q = benchmark_cpu(qmodel.cpu(), repeats=50, warmup=10)
     cpu_static = benchmark_cpu(static_qmodel.cpu(), repeats=50, warmup=10)
+    dynamic_logits = []
     static_logits = []
     static_inputs = torch.tensor(Xt, dtype=torch.float32).permute(0,3,1,2) / 255.0
     with torch.no_grad():
         for start in range(0, len(static_inputs), 64):
+            dynamic_logits.append(qmodel(static_inputs[start:start+64]))
             static_logits.append(static_qmodel(static_inputs[start:start+64]))
+    dynamic_pred = torch.cat(dynamic_logits).argmax(1).numpy()
+    dynamic_acc = float((dynamic_pred == yt).mean())
     static_pred = torch.cat(static_logits).argmax(1).numpy()
     static_acc = float((static_pred == yt).mean())
     table4 = pd.DataFrame([
@@ -186,7 +190,7 @@ def main(argv=None):
          "test_accuracy": round(seed0_res["accuracy"], 5), "quantization": "none"},
         {"platform": "Reference CPU", "model": "Dynamic INT8 (Linear only)", "size_kb": round(model_size_kb(qmodel), 1),
          "mean_ms": round(cpu_q["mean_ms"], 3), "median_ms": round(cpu_q["median_ms"], 3),
-         "p95_ms": round(cpu_q["p95_ms"], 3), "macs": macs, "test_accuracy": round(seed0_res["accuracy"], 5),
+         "p95_ms": round(cpu_q["p95_ms"], 3), "macs": macs, "test_accuracy": round(dynamic_acc, 5),
          "quantization": "Linear weights INT8; Conv2d not quantized"},
         {"platform": "Reference CPU", "model": "Static INT8 FX (Conv + Linear)", "size_kb": round(model_size_kb(static_qmodel), 1),
          "mean_ms": round(cpu_static["mean_ms"], 3), "median_ms": round(cpu_static["median_ms"], 3),

@@ -1,7 +1,5 @@
 {
   "seed": 0,
   "temperature": 0.6226762447462821,
-  "method": "validation-set temperature scaling",
-  "temperature_safe": 1.0,
-  "note": "Unconstrained val T=0.623 induces test overconfidence (ECE 0.028->0.064); safe guard T>=1.0 yields T=1.000 preserving test ECE=0.028."
+  "method": "validation-set temperature scaling"
 }

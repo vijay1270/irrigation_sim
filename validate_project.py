@@ -39,7 +39,7 @@ def main():
         print("One or more processed classes are missing. Vision experiment cannot use real data yet.")
         print("Expected: data/processed/healthy, water_stressed, other_stress")
 
-    print("\nClosed-loop fault accommodation benchmark (Fig. 7): python demo.py")
+    print("\nClosed-loop fault accommodation benchmark (Fig. 5): python demo.py")
     print("Sensor experiment: python experiments/run_sensor_experiment.py")
     print("Vision experiment: python experiments/run_vision_experiment.py --seeds 0,1,2,3,4")
     print("Full report: python report/generate_report.py")

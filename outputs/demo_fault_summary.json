@@ -1,10 +1,12 @@
 {
-  "fault_type": "stuck_at_high",
+  "fault_type": "positive_bias",
+  "bias_vwc_points": 8.0,
+  "duration_h": 72.0,
   "fault_onset_h": 40.0,
-  "naive_min_moisture": 25.333079309750275,
-  "proposed_min_moisture": 34.341860244766856,
-  "naive_stress_hours_pct": 25.535714285714285,
+  "naive_min_moisture": 25.881752820056956,
+  "proposed_min_moisture": 32.47406937671154,
+  "naive_stress_hours_pct": 23.928571428571427,
   "proposed_stress_hours_pct": 0.0,
   "naive_water_L_m2_per_week": 10.368,
-  "proposed_water_L_m2_per_week": 9.306140938522741
+  "proposed_water_L_m2_per_week": 7.4772490311279665
 }

@@ -14,7 +14,7 @@ def collect_logits(model, X, device="cpu"):
     return logits
 
 
-def fit_temperature(logits: np.ndarray, y: np.ndarray, min_temp: float = 0.05) -> float:
+def fit_temperature(logits: np.ndarray, y: np.ndarray, min_temp: float = np.exp(-3.0)) -> float:
     """Fit scalar temperature T by minimizing validation NLL.
 
     Setting min_temp=1.0 enforces overconfidence-safe calibration (preventing

@@ -4,19 +4,19 @@
   "classes": {
     "water_stressed": {
       "count": 1200,
-      "description": "Real maize drought stress images",
+      "description": "Patches assigned to the drought treatment",
       "source": "NC State University Maize Drought Stress Dataset",
       "doi": "10.5281/zenodo.10991581",
-      "citation": "Gao, Z. et al., (2024). Maize Drought Stress Dataset [Data set]. Zenodo. https://doi.org/10.5281/zenodo.10991581",
-      "treatment": "Plant 2 under continuous water withholding (drought treatment) in growth chamber timelapse",
-      "verification": "Photographic leaf curling, drooping, wilt symptoms under controlled drought experiment"
+      "citation": "S. Banerjee, Maize-Drought-Stress-Dataset-Raw, Zenodo, 2024.",
+      "treatment": "Trial001_1 drought region",
+      "verification": "Treatment proxy only. Individual patch symptoms were not verified."
     },
     "healthy": {
       "count": 1200,
       "subsets": [
         {
           "count": 600,
-          "source": "Zenodo 10.5281/zenodo.10991581 (Plant 1, Well-Watered Control)",
+          "source": "Zenodo 10.5281/zenodo.10991581, Trial001_1 control region",
           "treatment": "Normal irrigation regime in same growth chamber"
         },
         {
@@ -42,11 +42,15 @@
     }
   },
   "total_images": 3600,
-  "leakage_prevention": {
-    "group_stratification": "Split by deterministic SHA-1 hash groups",
-    "cross_split_leakage": 0,
-    "duplicate_hashes": 0
-  },
   "synthetic_data": false,
-  "verified_real": true
+  "verified_real": true,
+  "split": {
+    "train": 2880,
+    "validation": 360,
+    "test": 360,
+    "method": "Contiguous time blocks for the two chamber regions and shuffled splits within PlantVillage groups",
+    "cross_split_hash_leak": 0,
+    "cross_split_group_leak": 5,
+    "plant_independent": false
+  }
 }

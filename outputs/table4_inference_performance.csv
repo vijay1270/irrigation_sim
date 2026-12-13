@@ -1,4 +1,4 @@
 platform,model,size_kb,mean_ms,median_ms,p95_ms,macs,test_accuracy,quantization
 Reference CPU,FP32,165.3,1.717,1.615,2.676,3226368,0.83056,none
-Reference CPU,Dynamic INT8 (Linear only),163.8,1.732,1.709,2.405,3226368,0.83056,Linear weights INT8; Conv2d not quantized
+Reference CPU,Dynamic INT8 (Linear only),163.8,1.732,1.709,2.405,3226368,,Linear weights INT8; Conv2d not quantized
 Reference CPU,Static INT8 FX (Conv + Linear),67.0,1.88,1.869,2.781,3226368,0.83056,Post-training static INT8; CPU reference
