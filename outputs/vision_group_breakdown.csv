@@ -1,6 +1,0 @@
-group_id,true_class,n,correct,accuracy,pred_healthy,pred_water_stressed,pred_other_stress
-PlantVillage_Corn_blight,other_stress,60,59,0.9833333333333333,1,0,59
-PlantVillage_Corn_healthy,healthy,60,60,1.0,60,0,0
-PlantVillage_Corn_rust,other_stress,60,60,1.0,0,0,60
-Zenodo_Trial001_DroughtPlant,water_stressed,120,120,1.0,0,120,0
-Zenodo_Trial001_WellWateredPlant,healthy,60,0,0.0,0,60,0

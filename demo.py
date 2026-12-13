@@ -19,7 +19,5 @@ if __name__ == "__main__":
     print(f"Proposed Min Soil Moisture:    {result['proposed_min_moisture']:.2f}% VWC")
     print(f"Naive Stress-Time Fraction:    {result['naive_stress_hours_pct']:.1f}%")
     print(f"Proposed Stress-Time Fraction: {result['proposed_stress_hours_pct']:.1f}%")
-    print(f"Naive Water Consumption:       {result['naive_water_L_m2_per_week']:.2f} L/m²/week")
-    print(f"Proposed Water Consumption:    {result['proposed_water_L_m2_per_week']:.2f} L/m²/week")
-    print("Generated Publication Figure:  outputs/fig7_faulted_scenario.png")
+    print("Simulation plot for Fig. 5:    outputs/fig7_faulted_scenario.png")
     print("Scenario Metrics Summary:      outputs/demo_fault_summary.json")

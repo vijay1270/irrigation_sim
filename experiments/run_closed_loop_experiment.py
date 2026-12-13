@@ -78,76 +78,12 @@ def _fault_schedule(t, fault_type, severity, rng, onset_override=None, duration_
     return onset, duration, mask
 
 
-def _apply_sensor_fault(clean, t, fault_type, severity, rng):
-    y = clean.copy()
-    onset, duration, mask = _fault_schedule(t, fault_type, severity, rng)
-    if fault_type == "none":
-        return y, np.zeros_like(y, dtype=bool), {"onset": 0.0, "duration": 0.0}
-    if fault_type == "drift":
-        rate = severity * 0.05  # %VWC/hour
-        y[mask] += rate * (t[mask] - onset)
-    elif fault_type == "stuck_at_high":
-        pin = np.nanmean(clean[np.argmin(np.abs(t - onset)) : np.argmin(np.abs(t - onset)) + 1]) + severity * 8
-        y[mask] = pin
-    elif fault_type == "stuck_at_low":
-        pin = np.nanmean(clean[np.argmin(np.abs(t - onset)) : np.argmin(np.abs(t - onset)) + 1]) - severity * 8
-        y[mask] = pin
-    elif fault_type == "spike":
-        idx = np.where(mask)[0]
-        n_spikes = max(2, int(round(3 * severity)))
-        if len(idx):
-            chosen = rng.choice(idx, size=min(n_spikes, len(idx)), replace=False)
-            y[chosen] += rng.choice([-1, 1], len(chosen)) * rng.uniform(5 * severity, 11 * severity, len(chosen))
-            mask = np.zeros_like(mask); mask[chosen] = True
-    elif fault_type == "elevated_noise":
-        y[mask] += rng.normal(0, 0.7 * severity, mask.sum())
-    elif fault_type == "complete_failure":
-        y[mask] = np.nan
-    return y, mask, {"onset": onset, "duration": duration}
-
-
 def _sensor_channels(true_m, temp, hum, rng):
     noise = rng.normal(0, 0.55, len(true_m))
     moisture = true_m + noise
     # EC is deliberately correlated with low moisture and has independent noise.
     ec = np.clip(1.25 + 0.018 * np.maximum(34 - true_m, 0) + rng.normal(0, 0.04, len(true_m)), 0.8, 3.2)
     return moisture, temp + rng.normal(0, 0.5, len(temp)), hum + rng.normal(0, 1.5, len(hum)), ec
-
-
-def _vision_observation(true_m, ec, rng, enabled=True):
-    n = len(true_m)
-    cls = np.full(n, "healthy", dtype=object)
-    conf = np.full(n, 0.55, dtype=float)
-    if not enabled:
-        return cls, conf
-    # Simulated operating characteristics, deliberately imperfect.
-    water = true_m < 28.5
-    border = (true_m >= 28.5) & (true_m < 32.5)
-    for i in np.where(water | border)[0]:
-        if water[i]:
-            hit = rng.random() < 0.88
-            cls[i] = "water_stressed" if hit else "other_stress"
-            conf[i] = rng.uniform(0.72, 0.96)
-        else:
-            hit = rng.random() < 0.60
-            cls[i] = "water_stressed" if hit else "healthy"
-            conf[i] = rng.uniform(0.58, 0.84)
-    # Salinity can yield other-stress visual evidence, preventing the vision
-    # branch from being a one-dimensional moisture detector.
-    other = ec > 1.9
-    cls[other & (cls == "healthy")] = "other_stress"
-    conf[other & (cls == "other_stress")] = np.maximum(conf[other & (cls == "other_stress")], 0.70)
-    return cls, conf
-
-
-def _commission_virtual_estimator(t, temp, hum, ec, clean_m):
-    commission = t < min(48, t[-1] * 0.25)
-    est = VirtualEstimator(alpha=1.5, trailing_window=max(4, int(6 / DT_H)))
-    est.fit(t[commission], [temp[commission], hum[commission], ec[commission]],
-            target_clean=clean_m[commission], pre_fault_history=clean_m[commission])
-    # Predict all times using clean history as the commissioning reference.
-    pred = est.predict(t, [temp, hum, ec], pre_fault_history=clean_m)
-    return pred
 
 
 def _run_controller(seed, controller_name, duration_weeks=4, fault_type="stuck_at_high",
@@ -399,15 +335,6 @@ def run_fault_severity(seeds=range(10), duration_weeks=2):
                              "water_L_m2": r["water_L_m2"]})
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "table_fault_severity.csv", index=False)
-    pivot = df.groupby(["fault_type", "severity"])["fault_detected_pct"].mean().unstack()
-    fig, ax = plt.subplots(figsize=(8.5, 4.6)); im = ax.imshow(pivot.values, aspect="auto")
-    ax.set_yticks(range(len(pivot.index))); ax.set_yticklabels(pivot.index)
-    ax.set_xticks(range(len(pivot.columns))); ax.set_xticklabels([str(x) for x in pivot.columns])
-    ax.set_xlabel("Fault severity multiplier"); ax.set_title("Fault-detection coverage under severity sweep")
-    for i in range(pivot.shape[0]):
-        for j in range(pivot.shape[1]): ax.text(j, i, f"{pivot.iloc[i,j]:.0f}%", ha="center", va="center")
-    fig.colorbar(im, ax=ax, label="Detected fault samples (%)"); fig.tight_layout()
-    fig.savefig(OUT_DIR / "fig9_fault_severity_heatmap.png", dpi=180); plt.close(fig)
     return df
 
 
@@ -436,8 +363,6 @@ def run_faulted_demo(seed=42, duration_hours=140):
         "proposed_min_moisture": r_prop["min_moisture"],
         "naive_stress_hours_pct": r_naive["stress_hours_pct"],
         "proposed_stress_hours_pct": r_prop["stress_hours_pct"],
-        "naive_water_L_m2_per_week": r_naive["water_L_m2"],
-        "proposed_water_L_m2_per_week": r_prop["water_L_m2"],
     }
     with open(OUT_DIR / "demo_fault_summary.json", "w") as f: json.dump(summary, f, indent=2)
     return summary

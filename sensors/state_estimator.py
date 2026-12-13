@@ -18,7 +18,7 @@ class SoilMoistureObserver:
     toward healthy measurements. When the sensor is flagged, no faulty value
     is used; the prediction continues recursively.
     """
-    def __init__(self, initial_moisture=42.0, gain=0.25, rain_gain=0.12,
+    def __init__(self, initial_moisture=42.0, gain=0.30, rain_gain=0.12,
                  drainage=0.18, field_capacity=50.0, lower_bound=8.0, upper_bound=55.0):
         self.state = float(initial_moisture)
         self.gain = gain

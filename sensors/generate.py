@@ -2,9 +2,7 @@
 sensors/generate.py
 
 Synthetic soil-moisture / temperature / humidity / EC time-series generation.
-No public dataset exists for "IoT soil-sensor faults with ground truth", so
-synthetic generation is used here -- this mirrors the source paper's own
-stated methodology (Section V: "No physical prototype was fabricated...").
+Section IV-A describes these simulated traces. Station replay is a separate test.
 """
 import numpy as np
 import pandas as pd

@@ -11,7 +11,7 @@ import numpy as np
 from sklearn.linear_model import Ridge
 
 
-def _feature_row(t_hour, correlated_values, history, trailing_window=24):
+def _feature_row(t_hour, correlated_values, history, trailing_window=72):
     tod = (float(t_hour) % 24.0) / 24.0 * 2 * np.pi
     hist = np.asarray(history, dtype=float)
     hist = hist[np.isfinite(hist)]
@@ -32,7 +32,7 @@ def _build_training_features(t_hours, correlated_channels, target_clean, trailin
 
 
 class VirtualEstimator:
-    def __init__(self, alpha=2.0, trailing_window=24):
+    def __init__(self, alpha=1.0, trailing_window=72):
         self.model = Ridge(alpha=alpha)
         self.trailing_window = trailing_window
         self.fitted = False

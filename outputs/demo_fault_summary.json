@@ -6,7 +6,5 @@
   "naive_min_moisture": 25.881752820056956,
   "proposed_min_moisture": 32.47406937671154,
   "naive_stress_hours_pct": 23.928571428571427,
-  "proposed_stress_hours_pct": 0.0,
-  "naive_water_L_m2_per_week": 10.368,
-  "proposed_water_L_m2_per_week": 7.4772490311279665
+  "proposed_stress_hours_pct": 0.0
 }

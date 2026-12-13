@@ -1,9 +1,0 @@
-{
-  "dataset": "PlantVillage Corn___Cercospora_leaf_spot Gray_leaf_spot (unseen class)",
-  "n_images": 513,
-  "pred_healthy": 1,
-  "pred_water_stressed": 0,
-  "pred_other_stress": 512,
-  "biotic_recall_pct": 99.80506822612085,
-  "water_stress_false_positive_pct": 0.0
-}
