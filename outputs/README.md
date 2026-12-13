@@ -1,6 +1,6 @@
 # Results for IITCEE 2027, paper 1917
 
-[Revised manuscript](../IEEE_Crop_Stress_Paper.pdf) · [Tables III–IX](results_report.md) · [Evidence by table](../report/claims_matrix.md)
+[Tables III–IX](results_report.md) · [Evidence by table](../report/claims_matrix.md)
 
 Run `python report/generate_report.py` from the repository root to rebuild the tables at manuscript precision. The source CSV and JSON files retain full numerical precision for reproducibility. Use the evidence index to map filenames to the paper.
 

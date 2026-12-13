@@ -1,6 +1,6 @@
 # IITCEE 2027 · Paper 1917
 
-[Manuscript](../IEEE_Crop_Stress_Paper.pdf) · [Data sources by table](../report/claims_matrix.md)
+[Data sources by table](../report/claims_matrix.md)
 
 The controller used a simulated visual signal. The CNN was evaluated separately. Water use is in L/m²/week. Values with ± show the mean and sample standard deviation.
 

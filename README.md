@@ -2,9 +2,9 @@
 
 **A Simulation-Based Sensor Reliability-Aware Edge-Intelligence Framework for Crop Water-Stress Detection and Closed-Loop Irrigation**
 
-[IITCEE 2027 · Paper 1917 · Revised PDF](IEEE_Crop_Stress_Paper.pdf) · [Results](outputs/results_report.md) · [Evidence by table](report/claims_matrix.md) · [Data sources](DATASET_LINKS.md)
+[Results](outputs/results_report.md) · [Evidence by table](report/claims_matrix.md) · [Data sources](DATASET_LINKS.md)
 
-Section IV cites the code and data snapshot. The revised PDF above is the sole manuscript for this study.
+This repository contains the implementation, data and reproduction instructions for IITCEE 2027 paper 1917.
 
 The controller operates on a simulated moisture probe, electrical conductivity and a visual proxy drawn from simulated moisture. The maize CNN is an independent image experiment. The study did not operate a physical valve, benchmark a microcontroller or measure field savings.
 
